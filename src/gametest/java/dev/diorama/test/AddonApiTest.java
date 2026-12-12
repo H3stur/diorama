@@ -123,9 +123,6 @@ final class AddonApiTest {
 				store.all().stream().toList().forEach(store::remove);
 			});
 		}
-		//? if >=1.21.6 && fabric {
-		allocations(context);
-		//?}
 	}
 
 	/** At the title screen after leaving the first world: leaving let go of nothing. */
@@ -233,11 +230,7 @@ final class AddonApiTest {
 		// The ERROR line names the good addon's mod ID, which the jar shares; the trace under it says why.
 		long turnedDown = lines(log, "Diorama addon diorama_test_addon failed in its entrypoint");
 		boolean why = log.contains("dev.diorama.testaddon.NotAnAddon doesn't implement dev.diorama.api.DioramaAddon");
-		//? if fabric {
-		long expected = 0;
-		//?} else {
-		/*long expected = 1;
-		*///?}
+		long expected = 1;
 		if (initialised || made || turnedDown != expected || why != (expected == 1)) {
 			throw new AssertionError("The class marked by mistake: static initialiser ran " + initialised + ", constructor ran " + made
 				+ ", turned down in " + turnedDown + " log lines (expected " + expected + "), reason logged " + why);
@@ -371,42 +364,6 @@ final class AddonApiTest {
 		}
 	}
 
-	//? if >=1.21.6 && fabric {
-	/**
-	 * Bytes the minimap's drawing allocates a frame, with no handle, with one handle on another
-	 * part, and with one hiding the minimap ({@link AllocProbe}), the map settled and the world
-	 * paused so each frame draws the same minimap.
-	 */
-	private static void allocations(ClientGameTestContext context) {
-		context.runOnClient(mc -> AllocProbe.register());
-		DioramaClientTest.settle(context, 20);
-		try (WorldPause paused = WorldPause.pause(context)) {
-			AllocProbe.measure(context, "warm-up", 150);
-			long none = AllocProbe.measure(context, "no handle", 200);
-			Handle waypoints = context.computeOnClient(mc -> TestAddon.hide(Hud.Part.WORLD_WAYPOINTS));
-			long other = AllocProbe.measure(context, "one handle on WORLD_WAYPOINTS", 200);
-			context.runOnClient(mc -> waypoints.close());
-			Handle minimap = context.computeOnClient(mc -> TestAddon.hide(Hud.Part.MINIMAP));
-			long hidden = AllocProbe.measure(context, "one handle on MINIMAP", 200);
-			// The player switched the addon off in the Addons tab: its handle stays open and hides nothing.
-			context.runOnClient(mc -> {
-				Settings.get().addonHidesOff.add("diorama_test_addon");
-				Settings.get().apply();
-			});
-			long switchedOff = AllocProbe.measure(context, "one handle on MINIMAP, its addon switched off", 200);
-			context.runOnClient(mc -> {
-				Settings.get().addonHidesOff.remove("diorama_test_addon");
-				Settings.get().apply();
-			});
-			context.runOnClient(mc -> minimap.close());
-			long again = AllocProbe.measure(context, "no handle again", 200);
-			if (hidden != 0) {
-				throw new AssertionError("The minimap's draw allocated a median " + hidden + " bytes a frame while hidden");
-			}
-			Diorama.LOGGER.info("addon-api alloc: medians a frame: none {}, other part {}, hidden {}, switched off {}, none again {}", none, other, hidden, switchedOff, again);
-		}
-	}
-	//?}
 
 	/** Checks what this frame drew: the minimap, and the waypoints in the world. */
 	private static void expect(ClientGameTestContext context, boolean minimap, boolean waypoints, String when) {
@@ -420,11 +377,7 @@ final class AddonApiTest {
 	}
 
 	private static String loader() {
-		//? if fabric {
-		return "a Fabric entrypoint";
-		//?} else {
-		/*return "@DioramaEntrypoint in the mod file scan";
-		*///?}
+		return "@DioramaEntrypoint in the mod file scan";
 	}
 
 	private static String log(ClientGameTestContext context) {

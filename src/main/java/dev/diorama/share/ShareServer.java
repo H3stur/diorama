@@ -687,20 +687,12 @@ public final class ShareServer {
 
 	/** What saving a loaded chunk would write, taken on the server thread. */
 	private static Object copy(ServerLevel level, LevelChunk chunk) {
-		//? if >=1.21.2 {
 		return net.minecraft.world.level.chunk.storage.SerializableChunkData.copyOf(level, chunk);
-		//?} else {
-		/*return net.minecraft.world.level.chunk.storage.ChunkSerializer.write(level, chunk);
-		*///?}
 	}
 
 	/** The tag of a {@link #copy}, off the server thread. */
 	private static CompoundTag written(Object copy) {
-		//? if >=1.21.2 {
 		return ((net.minecraft.world.level.chunk.storage.SerializableChunkData) copy).write();
-		//?} else {
-		/*return (CompoundTag) copy;
-		*///?}
 	}
 
 	private interface Writer {

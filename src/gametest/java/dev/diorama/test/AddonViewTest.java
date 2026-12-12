@@ -150,9 +150,6 @@ final class AddonViewTest {
 			keptGraphics(context, scene, wrong);
 			closed(context, scene, wrong);
 			showcase(context, scene, opened, wrong);
-			//? if >=26.1 && fabric {
-			ViewMeasure.run(context, scene.px(), scene.py(), scene.pz());
-			//?}
 			reloadWithScreenOpen(context, scene, wrong);
 			reloadLetsGo(context, scene, wrong);
 			mapOff(context, scene, wrong);
@@ -898,7 +895,6 @@ final class AddonViewTest {
 	 * without the move, its fog included, and draws nothing round where it lands.
 	 */
 	private static void movedPose(ClientGameTestContext context, Scene scene, List<MapView> opened, List<String> wrong) {
-		//? if >=1.21.6 {
 		int[] gui = screen(context);
 		int size = 50;
 		int shift = 100;
@@ -951,7 +947,6 @@ final class AddonViewTest {
 			return;
 		}
 		Diorama.LOGGER.info(String.format(Locale.ROOT, "addon-api view: with the pose moved %d px, Fast fog and land differ %.2f%% from the view drawn in place; nothing drawn round it", shift, differ * 100));
-		//?}
 	}
 
 	/** Pixels in this GUI rectangle that aren't the view screen's backdrop, sampled every third. */
@@ -990,13 +985,8 @@ final class AddonViewTest {
 				Object pose = g.pose();
 				String before = poseText(g) + " " + scissorText(g);
 				AddonView.insideDrawForTests = inner -> {
-					//? if >=1.21.6 {
 					inner.pose().pushMatrix();
 					inner.pose().translate(37, 0);
-					//?} else {
-					/*inner.pose().pushPose();
-					inner.pose().translate(37, 0, 0);
-					*///?}
 					inner.enableScissor(0, 0, 5, 5);
 					try {
 						seen[1] = "returned " + other.render(inner, place, a);
@@ -1031,24 +1021,12 @@ final class AddonViewTest {
 
 	/** The caller's transform, as text. */
 	private static String poseText(net.minecraft.client.gui.GuiGraphicsExtractor g) {
-		//? if >=1.21.6 {
 		return "pose " + new org.joml.Matrix3x2f(g.pose());
-		//?} else {
-		/*return "pose " + new org.joml.Matrix4f(g.pose().last().pose());
-		*///?}
 	}
 
 	/** The scissor the caller's draws are cut to now, as text. */
 	private static String scissorText(net.minecraft.client.gui.GuiGraphicsExtractor g) {
-		//? if >=1.21.6 {
 		return "scissor " + g.scissorStack.peek();
-		//?} else if <1.21.5 {
-		/*int[] box = new int[4];
-		org.lwjgl.opengl.GL11.glGetIntegerv(org.lwjgl.opengl.GL11.GL_SCISSOR_BOX, box);
-		return "scissor " + org.lwjgl.opengl.GL11.glIsEnabled(org.lwjgl.opengl.GL11.GL_SCISSOR_TEST) + " " + Arrays.toString(box);
-		*///?} else {
-		/*return "scissor (not read on 1.21.5)";
-		*///?}
 	}
 
 	/**
@@ -1057,62 +1035,8 @@ final class AddonViewTest {
 	 * had are as they were.
 	 */
 	private static void legacyState(ClientGameTestContext context, Scene scene, List<MapView> opened, List<String> wrong) {
-		//? if <1.21.5 {
-		/*ViewPlace place = middle(context, scene, 1);
-		Settings.Quality was = context.computeOnClient(mc -> Settings.get().quality);
-		context.runOnClient(mc -> {
-			Settings.get().quality = Settings.Quality.FANCY;
-			Settings.get().apply();
-		});
-		String[] seen = new String[2];
-		try {
-			// A new view, so its fog layer is drawn at its first draw; once.
-			showAround(context, (g, a, draws) -> {
-				if (seen[0] != null) {
-					return;
-				}
-				MapView view = api().openView(EnumSet.noneOf(MapView.Part.class));
-				try {
-					g.flush();
-					bindCallerTarget();
-					com.mojang.blaze3d.platform.GlStateManager._viewport(0, 0, 64, 64);
-					com.mojang.blaze3d.systems.RenderSystem.enableBlend();
-					com.mojang.blaze3d.systems.RenderSystem.blendFuncSeparate(org.lwjgl.opengl.GL11.GL_ONE, org.lwjgl.opengl.GL11.GL_ZERO, org.lwjgl.opengl.GL11.GL_ONE, org.lwjgl.opengl.GL11.GL_ONE);
-					seen[0] = glState();
-					view.render(g, place, a);
-					g.flush();
-					seen[1] = glState();
-				} finally {
-					view.close();
-					com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
-					net.minecraft.client.Minecraft.getInstance().getMainRenderTarget().bindWrite(true);
-				}
-			});
-		} finally {
-			context.runOnClient(mc -> {
-				Settings.get().quality = was;
-				Settings.get().apply();
-			});
-		}
-		DioramaClientTest.settle(context, 10);
-		if (seen[0] == null || !seen[0].equals(seen[1])) {
-			wrong.add("OpenGL state round a view: before " + seen[0] + ", after " + seen[1]);
-			return;
-		}
-		Diorama.LOGGER.info("addon-api view: the caller's OpenGL state was as it was after a view: {}", seen[1]);
-		*///?}
 	}
 
-	//? if <1.21.2 {
-	/*// The window's own framebuffer, not the game's main one, as an addon drawing into a target of its own would have.
-	private static void bindCallerTarget() {
-		com.mojang.blaze3d.platform.GlStateManager._glBindFramebuffer(org.lwjgl.opengl.GL30.GL_FRAMEBUFFER, 0);
-	}
-
-	private static String framebufferText() {
-		return "framebuffer " + org.lwjgl.opengl.GL11.glGetInteger(org.lwjgl.opengl.GL30.GL_DRAW_FRAMEBUFFER_BINDING) + ", ";
-	}
-	*///?} else {
 	// From 1.21.2 every GUI draw binds the game's main framebuffer, so only the main one is kept.
 	private static void bindCallerTarget() {
 	}
@@ -1120,18 +1044,7 @@ final class AddonViewTest {
 	private static String framebufferText() {
 		return "";
 	}
-	//?}
 
-	//? if <1.21.5 {
-	/*private static String glState() {
-		int[] viewport = new int[4];
-		org.lwjgl.opengl.GL11.glGetIntegerv(org.lwjgl.opengl.GL11.GL_VIEWPORT, viewport);
-		return framebufferText() + "viewport " + Arrays.toString(viewport)
-			+ ", blend " + org.lwjgl.opengl.GL11.glIsEnabled(org.lwjgl.opengl.GL11.GL_BLEND) + " " + org.lwjgl.opengl.GL11.glGetInteger(org.lwjgl.opengl.GL14.GL_BLEND_SRC_RGB)
-			+ "/" + org.lwjgl.opengl.GL11.glGetInteger(org.lwjgl.opengl.GL14.GL_BLEND_DST_RGB) + "/" + org.lwjgl.opengl.GL11.glGetInteger(org.lwjgl.opengl.GL14.GL_BLEND_SRC_ALPHA)
-			+ "/" + org.lwjgl.opengl.GL11.glGetInteger(org.lwjgl.opengl.GL14.GL_BLEND_DST_ALPHA);
-	}
-	*///?}
 
 	/**
 	 * With the graphics object of an earlier frame, called from a client tick, render() throws
@@ -1188,11 +1101,7 @@ final class AddonViewTest {
 			boolean open = context.computeOnClient(mc -> mc.gui.screen() == screen);
 			// Through 1.21.5 the overlay draws the screen as it fades in and out; later versions are
 			// only counted.
-			//? if <=1.21.5 {
-			/*boolean drawnUnder = underOverlay.get() > 0;
-			*///?} else {
 			boolean drawnUnder = true;
-			//?}
 			if (screen.thrown != null || !drawnUnder || !open) {
 				wrong.add("A resource reload with a view's screen open: " + (screen.thrown == null ? "nothing thrown" : "the screen's draw threw " + screen.thrown) + "; the screen drawn "
 					+ underOverlay.get() + " times under the loading overlay; " + (open ? "still open" : "no longer open"));

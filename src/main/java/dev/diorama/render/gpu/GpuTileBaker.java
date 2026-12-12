@@ -83,14 +83,10 @@ public final class GpuTileBaker {
 
 	/** Made on the first frame after a tile is queued, so a session without GPU baking never sets one up. */
 	private static final class Backend {
-		//? if >=26.2 {
 		// Raw OpenGL can be picked here too, on the OpenGL backend, to try it where the game is quick to run.
 		static final BakeBackend INSTANCE = "gl".equals(System.getProperty("diorama.gpuBakeBackend", System.getenv("DIORAMA_GPU_BAKE_BACKEND")))
 			? new GlBakeBackend()
 			: new BlazeBakeBackend();
-		//?} else {
-		/*static final BakeBackend INSTANCE = new GlBakeBackend();
-		*///?}
 	}
 
 	private static final ConcurrentLinkedQueue<Job> QUEUE = new ConcurrentLinkedQueue<>();
@@ -450,7 +446,9 @@ public final class GpuTileBaker {
 			GpuMesher.Quads d = quads;
 			for (int q = 0; q < quads.count; q++) {
 				int i = q * GpuMesher.STRIDE;
-				out.putShort((short) (d.get(i) - originX)).putShort((short) d.get(i + 1)).putShort((short) (d.get(i + 2) - originZ)).putShort((short) (d.get(i + 3) | d.get(i + 7) << 4));
+				int flags = d.get(i + 7);
+				// The face in four bits and twelve flags; the biome border mask goes in the haze below.
+				out.putShort((short) (d.get(i) - originX)).putShort((short) d.get(i + 1)).putShort((short) (d.get(i + 2) - originZ)).putShort((short) (d.get(i + 3) | (flags & 0xFFF) << 4));
 				int color = d.get(i + 4);
 				out.put((byte) (color >> 16)).put((byte) (color >> 8)).put((byte) color).put((byte) (color >>> 24));
 				int ao = d.get(i + 5);
@@ -459,7 +457,11 @@ public final class GpuTileBaker {
 				out.put((byte) (light >>> 24)).put((byte) (light >> 16)).put((byte) (light >> 8)).put((byte) light);
 				out.putInt(firstSky < 0 ? -1 : firstSky + q);
 				out.putInt(d.get(i + 8)).putInt(d.get(i + 9));
-				out.putInt(d.get(i + 10)).putInt(d.get(i + 11)).putInt(d.get(i + 12)).putInt(d.get(i + 13));
+				// The haze's four sRGB corners leave their top bytes free: the biome border mask's
+				// rows, north first (GpuMesher.BIOME_SHIFT).
+				for (int row = 0; row < 4; row++) {
+					out.putInt(d.get(i + 10 + row) & 0xFFFFFF | (flags >>> (GpuMesher.BIOME_SHIFT + row * 4) & 15) << 24);
+				}
 			}
 		}
 

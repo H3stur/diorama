@@ -2,7 +2,6 @@
 // Two dialects, picked per version: 26.3 compiles through SPIR-V and matches the values passed
 // between stages by location; before it, OpenGL compiles this text as it is and binds by name.
 // (Kept here rather than in the include, which isn't processed per version.)
-//? if >=26.3 {
 #extension GL_ARB_separate_shader_objects : require
 #define LOC(n) layout(location = n)
 #define VERTEX_INDEX gl_VertexIndex
@@ -11,15 +10,6 @@
 #endif
 
 #include <diorama:bake.glsl>
-//?} else {
-/*#define LOC(n)
-#define VERTEX_INDEX gl_VertexID
-#ifdef SKY_PASS
-#define VOXEL_WALK
-#endif
-
-#moj_import <diorama:bake.glsl>
-*///?}
 
 // One instance per block face: the cell, the face (low four bits of w) and its flags.
 LOC(0) in vec4 Corner;

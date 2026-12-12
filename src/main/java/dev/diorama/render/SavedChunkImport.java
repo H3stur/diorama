@@ -164,6 +164,8 @@ public final class SavedChunkImport {
 		this.map = map;
 		this.save = save;
 		this.source = new SavedChunkSource(map.world(), save, portals);
+		// Their surface biomes, for the borders overlay on the tiles they draw.
+		this.source.onRead(map::seenChunk);
 		this.thread = new Thread(this::run, "diorama-saved-chunks");
 		this.thread.setDaemon(true);
 		this.thread.setPriority(Thread.MIN_PRIORITY);

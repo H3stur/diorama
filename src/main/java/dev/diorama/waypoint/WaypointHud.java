@@ -7,10 +7,8 @@ import dev.diorama.addon.HudHides;
 import dev.diorama.render.Pins;
 import dev.diorama.render.TextSize;
 import java.util.List;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
-//? if >=1.21 {
+import dev.diorama.compat.HudElement;
 import net.minecraft.client.DeltaTracker;
-//?}
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -33,19 +31,11 @@ public final class WaypointHud implements HudElement {
 	private final WaypointBeams beams = new WaypointBeams();
 
 	@Override
-	//? if >=1.21 {
 	public void extractRenderState(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
-	//?} else {
-	/*public void extractRenderState(GuiGraphicsExtractor graphics, float partialTick) {
-	*///?}
 		Minecraft mc = Minecraft.getInstance();
 		Entity viewer = MapSession.viewer();
 		WaypointStore store = WaypointStore.get();
-		//? if >=26.2 {
 		if (viewer == null || mc.level == null || store == null || !Settings.get().waypointsInWorld || HudHides.worldWaypointsHidden() || mc.gui.hud.isHidden() || !ServerRules.minimapAllowed()) {
-		//?} else {
-		/*if (viewer == null || mc.level == null || store == null || !Settings.get().waypointsInWorld || HudHides.worldWaypointsHidden() || mc.options.hideGui || !ServerRules.minimapAllowed()) {
-		*///?}
 			return;
 		}
 		Vec3 eye = WorldProjection.camera();
@@ -70,10 +60,6 @@ public final class WaypointHud implements HudElement {
 			// Under every pin and label, so a beam never covers one. A pin shows through the land; its
 			// beam only where nothing stands in front of it.
 			float z = 0;
-			//? if <1.21.6 {
-			/*// Drawn straight away here, at the depth the pins are given.
-			z = graphics.pose().last().pose().m32();
-			*///?}
 			this.beams.begin(mc.level, eye, width, height, z, opacity);
 			try {
 				for (Waypoint waypoint : waypoints) {

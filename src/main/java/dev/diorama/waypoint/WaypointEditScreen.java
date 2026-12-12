@@ -12,10 +12,8 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Checkbox;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
-//? if >=1.21.9 {
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-//?}
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
@@ -223,24 +221,12 @@ public final class WaypointEditScreen extends Screen {
 	/** One Visibility box, {@code diorama.waypoint.<key>}, its tooltip saying what it does in full. */
 	private Checkbox placeBox(String key, boolean selected, int maxWidth, java.util.function.Consumer<Boolean> set) {
 		Component label = Component.translatable("diorama.waypoint." + key);
-		//? if >=1.21 {
 		Checkbox box = Checkbox.builder(label, this.font)
 			.selected(selected)
 			.maxWidth(maxWidth)
 			.onValueChange((checkbox, value) -> set.accept(value))
 			.build();
-		//?} else {
-		/*// 1.20.1's checkbox has no builder and tells no one it changed: a 20 pixel box with the
-		// label 4 pixels right of it.
-		Checkbox box = new Checkbox(0, 0, Math.min(24 + this.font.width(label), maxWidth), 20, label, selected) {
-			@Override
-			public void onPress() {
-				super.onPress();
-				set.accept(this.selected());
-			}
-		};
-		*///?}
-		// Not through the builder: from 26.2 it keeps a tooltip only for a label too long to show.
+		// Not through the builder: it keeps a tooltip only for a label too long to show.
 		box.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("diorama.waypoint." + key + ".tooltip")));
 		return box;
 	}
@@ -400,10 +386,6 @@ public final class WaypointEditScreen extends Screen {
 
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-		// A 1.20.1 screen draws its own background.
-		//? if <1.21 {
-		/*this.renderBackground(graphics);
-		*///?}
 		// Nothing under the open list of folders lights up or shows its tooltip.
 		boolean menuOpen = this.folderMenu != null;
 		super.extractRenderState(graphics, menuOpen ? -1 : mouseX, menuOpen ? -1 : mouseY, a);
@@ -426,23 +408,12 @@ public final class WaypointEditScreen extends Screen {
 		FolderMenu menu = this.folderMenu;
 		if (menu != null) {
 			// Over everything drawn so far, text included.
-			//? if >=1.21.6 {
 			graphics.nextStratum();
 			menu.draw(graphics, mouseX, mouseY);
-			//?} else {
-			/*graphics.flush();
-			var pose = graphics.pose();
-			pose.pushPose();
-			pose.translate(0, 0, 400);
-			menu.draw(graphics, mouseX, mouseY);
-			pose.popPose();
-			*///?}
 		}
 	}
 
-	// The mouse wheel had only the one axis on 1.20.1.
 	@Override
-	//? if >=1.21 {
 	public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
 		if (this.folderMenu != null) {
 			this.folderMenu.scroll(scrollY);
@@ -450,15 +421,6 @@ public final class WaypointEditScreen extends Screen {
 		}
 		return super.mouseScrolled(x, y, scrollX, scrollY);
 	}
-	//?} else {
-	/*public boolean mouseScrolled(double x, double y, double scrollY) {
-		if (this.folderMenu != null) {
-			this.folderMenu.scroll(scrollY);
-			return true;
-		}
-		return super.mouseScrolled(x, y, scrollY);
-	}
-	*///?}
 
 	/**
 	 * The colours as flat swatches on a dark panel, the hovered one ringed in grey and the picked
@@ -625,8 +587,6 @@ public final class WaypointEditScreen extends Screen {
 		graphics.pose().popMatrix();
 	}
 
-	// Mouse events came as separate numbers before 1.21.9.
-	//? if >=1.21.9 {
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
 		if (this.folderMenu != null) {
@@ -656,36 +616,6 @@ public final class WaypointEditScreen extends Screen {
 		}
 		return super.keyPressed(event);
 	}
-	//?} else {
-	/*@Override
-	public boolean keyPressed(int key, int scancode, int modifiers) {
-		if (this.folderMenu != null) {
-			this.keyFolderMenu(key);
-			return true;
-		}
-		return super.keyPressed(key, scancode, modifiers);
-	}
-
-	@Override
-	public boolean mouseClicked(double x, double y, int button) {
-		if (this.folderMenu != null) {
-			this.clickFolderMenu(x, y, button);
-			return true;
-		}
-		return this.clicked(x, y, button) || super.mouseClicked(x, y, button);
-	}
-
-	@Override
-	public boolean mouseDragged(double x, double y, int button, double dx, double dy) {
-		return this.dragged(x, y) || super.mouseDragged(x, y, button, dx, dy);
-	}
-
-	@Override
-	public boolean mouseReleased(double x, double y, int button) {
-		this.released();
-		return super.mouseReleased(x, y, button);
-	}
-	*///?}
 
 	/** Picks the colour swatch or the bar spot under a left click; false if the click was on neither. */
 	private boolean clicked(double x, double y, int button) {
@@ -911,7 +841,6 @@ public final class WaypointEditScreen extends Screen {
 
 	private void hintHere(EditBox box, String axis) {
 		Integer here = this.here(box);
-		// Styled here, as 1.20.1 draws an unstyled hint in the text's own colour.
 		box.setHint((here == null ? Component.translatable(axis) : Component.literal(Integer.toString(here))).withStyle(ChatFormatting.DARK_GRAY));
 	}
 

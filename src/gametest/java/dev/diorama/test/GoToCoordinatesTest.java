@@ -22,14 +22,9 @@ import net.minecraft.core.BlockPos;
  */
 final class GoToCoordinatesTest {
 	/** The flag for Ctrl held with a key: SDL's left Ctrl from 26.3, GLFW's before. */
-	//? if >=26.3 {
 	private static final int CONTROL = 64;
 	/** The letter a shortcut is read by there: v, whatever key the layout has it on. */
 	private static final int V_LETTER = 'v';
-	//?} else {
-	/*private static final int CONTROL = 2;
-	private static final int V_LETTER = 0;
-	*///?}
 
 	/** {@code DIORAMA_GIF=1}: frames of a waypoint's name typed and picked, for a GIF. */
 	private static final boolean GIF = "1".equals(System.getenv("DIORAMA_GIF"));
@@ -93,11 +88,7 @@ final class GoToCoordinatesTest {
 		clickGoButton(context);
 		// Ctrl+V. From 1.21.9 the key press itself says Ctrl is down, which the test's own key presses leave out.
 		context.getInput().holdControl();
-		//? if >=1.21.9 {
 		context.runOnClient(mc -> mc.gui.screen().keyPressed(new net.minecraft.client.input.KeyEvent(InputConstants.KEY_V, V_LETTER, CONTROL)));
-		//?} else {
-		/*context.getInput().pressKey(InputConstants.KEY_V);
-		*///?}
 		context.getInput().releaseControl();
 		context.waitTicks(3);
 		String pasted = context.computeOnClient(mc -> ((MapScreen) mc.gui.screen()).goBox().getValue());
@@ -339,11 +330,7 @@ final class GoToCoordinatesTest {
 	}
 
 	private static void pressEscape(ClientGameTestContext context) {
-		//? if >=1.21.9 {
 		context.runOnClient(mc -> mc.gui.screen().keyPressed(new net.minecraft.client.input.KeyEvent(InputConstants.KEY_ESCAPE, 0, 0)));
-		//?} else {
-		/*context.runOnClient(mc -> mc.gui.screen().keyPressed(InputConstants.KEY_ESCAPE, 0, 0));
-		*///?}
 		context.waitTicks(2);
 	}
 

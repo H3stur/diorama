@@ -4,7 +4,7 @@ Pull requests are welcome. This page says what one needs before it gets reviewed
 
 The short version: show the change working in the running game, keep the pull request to one thing, and say which AI model wrote it if one did. A pull request that skips these is hard to judge from a diff, so it waits until they're added.
 
-[Building and testing](docs/development.md) covers how to build every version and run the game tests.
+[Building and testing](docs/development.md) covers how to build the mod and run the game tests.
 
 ## Before you write code
 
@@ -31,9 +31,9 @@ Tests and a clean compile are the minimum. A change counts as working once it ha
 | Something between two players, or a server | A real dedicated server and real clients, with a picture from each side that matters. |
 | Another mod | That mod installed, with its name and version. |
 
-Say where you ran it: the Minecraft version, the loader, and singleplayer or server. Diorama ships for Fabric, NeoForge and Forge from 1.20.1 to 26.3, so say which of those you didn't run as well.
+Say where you ran it: singleplayer or server. Diorama ships for NeoForge on Minecraft 26.3.
 
-Before opening the pull request, run `./gradlew --continue compileJava`. It compiles every version, and most changes touch code they all share.
+Before opening the pull request, run `./gradlew :26.3-neoforge:build`.
 
 A new test should fail without your change and pass with it. Tests that only repeat the code, or check that a setting exists, aren't needed.
 

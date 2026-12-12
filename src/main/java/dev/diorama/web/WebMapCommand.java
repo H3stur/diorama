@@ -22,11 +22,7 @@ public final class WebMapCommand {
 	public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
 		CommandNode<CommandSourceStack> waypoint = WaypointCommand.register(dispatcher);
 		dispatcher.register(Commands.literal("diorama-web")
-			//? if >=1.21.11 {
 			.requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
-			//?} else {
-			/*.requires(source -> source.hasPermission(2))
-			*///?}
 			.then(Commands.literal("status").executes(context -> {
 					WebMap map = WebMap.get();
 					context.getSource().sendSuccess(() -> Component.literal(map == null

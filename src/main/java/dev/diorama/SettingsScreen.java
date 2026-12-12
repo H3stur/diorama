@@ -22,22 +22,16 @@ import net.minecraft.client.gui.components.MultiLineTextWidget;
 import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.components.tabs.GridLayoutTab;
-//? if >=26.2 {
 import net.minecraft.client.gui.components.tabs.MenuTabBar;
-//?}
 import net.minecraft.client.gui.components.tabs.Tab;
 import net.minecraft.client.gui.components.tabs.TabManager;
 import net.minecraft.client.gui.components.tabs.TabNavigationBar;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.screens.Screen;
-//? if >=1.21.9 {
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-//?}
-//? if >=1.21.6 {
 import net.minecraft.client.renderer.RenderPipelines;
-//?}
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import org.jspecify.annotations.Nullable;
@@ -191,6 +185,9 @@ public final class SettingsScreen extends Screen {
 		SettingsTab overlays = new SettingsTab("diorama.settings.overlays");
 		overlays.toggle("chunk_grid", () -> s.chunkGrid, v -> s.chunkGrid = v);
 		overlays.toggle("slime_chunks", () -> s.slimeChunks, v -> s.slimeChunks = v);
+		Settings.Borders[] borders = Settings.Borders.values();
+		overlays.cycle("borders", () -> s.borders.ordinal(), borders.length, i -> s.borders = borders[i],
+			i -> Component.translatable("diorama.settings.borders." + borders[i].name().toLowerCase(Locale.ROOT)));
 		// The map's own buttons, together.
 		overlays.toggle("map_maps_button", () -> s.mapMapsButton, v -> s.mapMapsButton = v);
 		overlays.toggle("map_dimension_button", () -> s.mapDimensionButton, v -> s.mapDimensionButton = v);
@@ -270,11 +267,7 @@ public final class SettingsScreen extends Screen {
 		}, SettingsScreen::gpuBakingValue);
 		this.gpuFailedShown = dev.diorama.render.gpu.GpuBakeCheck.failed();
 		look.cycle("arrow_color", () -> s.arrowColor, Settings.ARROW_COLORS.length, i -> s.arrowColor = i,
-			//? if >=1.21 {
 			i -> Component.translatable("diorama.settings.arrow_color." + Settings.ARROW_COLOR_NAMES[i]).withColor(Settings.ARROW_COLORS[i]));
-			//?} else {
-			/*i -> Component.translatable("diorama.settings.arrow_color." + Settings.ARROW_COLOR_NAMES[i]).withStyle(style -> style.withColor(Settings.ARROW_COLORS[i])));
-			*///?}
 		int arrowSizes = (Settings.MAX_ARROW_SIZE - Settings.MIN_ARROW_SIZE) / Settings.ARROW_SIZE_STEP + 1;
 		look.slider("arrow_size", (Settings.snapArrowSize(s.arrowSize) - Settings.MIN_ARROW_SIZE) / Settings.ARROW_SIZE_STEP, arrowSizes,
 			i -> s.arrowSize = Settings.MIN_ARROW_SIZE + i * Settings.ARROW_SIZE_STEP, i -> Component.literal((Settings.MIN_ARROW_SIZE + i * Settings.ARROW_SIZE_STEP) + "%"));
@@ -291,17 +284,8 @@ public final class SettingsScreen extends Screen {
 
 		// Vanilla's tab bar, over the settings side instead of the whole screen. It's drawn by hand
 		// (extractRenderState), clipped to the side: its separator line runs on past the last tab.
-		//? if >=26.2 {
 		MenuTabBar bar = MenuTabBar.builder(this.tabManager, this.side).addTabs(all).build();
 		bar.arrangeElements(this.side);
-		//?} else if >=26.1 {
-		/*TabNavigationBar bar = TabNavigationBar.builder(this.tabManager, this.side).addTabs(all).build();
-		bar.updateWidth(this.side);
-		*///?} else {
-		/*TabNavigationBar bar = TabNavigationBar.builder(this.tabManager, this.side).addTabs(all).build();
-		bar.setWidth(this.side);
-		bar.arrangeElements();
-		*///?}
 		this.tabs = List.copyOf(tabs);
 		this.tabBar = this.addWidget(bar);
 		this.addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> this.onClose())
@@ -527,7 +511,7 @@ public final class SettingsScreen extends Screen {
 		void toggle(String key, BooleanSupplier get, Consumer<Boolean> set, @Nullable Boolean serverSet) {
 			boolean shown = serverSet != null ? serverSet : get.getAsBoolean();
 			Checkbox checkbox = checkbox(Component.translatable("diorama.settings." + key), SettingsScreen.this.font, shown, CHECK_COLUMN, set);
-			// Not through the builder: from 26.2 it keeps a tooltip only for a label too long to show.
+			// Not through the builder: it keeps a tooltip only for a label too long to show.
 			checkbox.setTooltip(serverSet == null ? tooltip(key) : Tooltip.create(Component.empty().append(serverSetLine(false)).append("\n\n")
 				.append(Component.translatable("diorama.settings." + key + ".tooltip"))));
 			if (serverSet != null) {
@@ -810,7 +794,7 @@ public final class SettingsScreen extends Screen {
 			this.about.setMaxWidth(content);
 			this.about.setPosition(left, y);
 			y += this.about.getHeight() + 6;
-			// The checkbox, its state under its label, and a gap: 30 where a checkbox is 17 high, 33 on 1.20.1.
+			// The checkbox, its state under its label, and a gap: 30 where a checkbox is 17 high.
 			int tickHeight = this.ticks.isEmpty() ? 20 : this.ticks.get(0).getHeight();
 			int row = tickHeight + GAP + SettingsScreen.this.font.lineHeight + GAP;
 			int perPage = Math.max(1, (area.bottom() - y) / row);
@@ -886,7 +870,6 @@ public final class SettingsScreen extends Screen {
 	 * {@code set} its new value. A label too long for that goes onto a second line.
 	 */
 	static Checkbox checkbox(Component label, net.minecraft.client.gui.Font font, boolean selected, int maxWidth, Consumer<Boolean> set) {
-		//? if >=1.21 {
 		// Vanilla wraps the label at the checkbox's whole width but draws it right of the box, so a
 		// long one ran that far past maxWidth: it wraps at what's left beside the box instead.
 		int beside = Checkbox.getBoxSize(font) + 4;
@@ -901,31 +884,6 @@ public final class SettingsScreen extends Screen {
 		// Clicked anywhere on the label, as wide as it's drawn.
 		checkbox.setWidth(Math.min(beside + font.width(label), maxWidth));
 		return checkbox;
-		//?} else {
-		/*// 1.20.1's checkbox has no builder and tells no one it changed. It's a 20 pixel box with
-		// the label 4 pixels right of it, as wide as both, and no wider than the column. It draws
-		// its label on one line whatever its width, so a long one is drawn here, wrapped.
-		java.util.List<net.minecraft.util.FormattedCharSequence> lines = font.split(label, Math.max(1, maxWidth - 24));
-		return new Checkbox(0, 0, Math.min(24 + font.width(label), maxWidth), 20, label, selected, false) {
-			@Override
-			public void onPress() {
-				super.onPress();
-				set.accept(this.selected());
-				Settings.get().save();
-			}
-
-			@Override
-			public void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float a) {
-				super.renderWidget(graphics, mouseX, mouseY, a);
-				int color = 0xE0E0E0 | net.minecraft.util.Mth.ceil(this.alpha * 255.0F) << 24;
-				int y = this.getY() + (this.height - lines.size() * font.lineHeight) / 2 + 1;
-				for (net.minecraft.util.FormattedCharSequence line : lines) {
-					graphics.drawString(font, line, this.getX() + 24, y, color);
-					y += font.lineHeight;
-				}
-			}
-		};
-		*///?}
 	}
 
 	/**
@@ -966,54 +924,22 @@ public final class SettingsScreen extends Screen {
 		return 1;
 	}
 
-	//? if >=1.21 {
 	@Override
 	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
 		super.extractBackground(graphics, mouseX, mouseY, a);
-	//?} else {
-	/*// A 1.20.1 screen draws its own background, from its render method below.
-	private void drawBackground(GuiGraphics graphics) {
-		this.renderBackground(graphics);
-	*///?}
 		// After the blur, so the preview stays sharp. A big minimap would reach under the settings:
-		// it's cut off at their edge, which also keeps its depth (before 1.21.6) clear of them.
+		// it's cut off at their edge.
 		graphics.enableScissor(this.side, 0, this.width, this.height);
-		//? if >=1.21.2 {
 		this.preview.preview(graphics, this.minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(true));
-		//?} else if >=1.21 {
-		/*this.preview.preview(graphics, this.minecraft.getTimer().getGameTimeDeltaPartialTick(true));
-		*///?} else {
-		/*// The partial tick the frame is drawn with, the paused one while the game is paused.
-		this.preview.preview(graphics, this.minecraft.getFrameTime());
-		*///?}
 		graphics.disableScissor();
 		// The settings side, as vanilla draws a list in a world.
-		//? if >=1.21.6 {
 		graphics.nextStratum();
 		graphics.blit(RenderPipelines.GUI_TEXTURED, LIST_BACKGROUND, 0, TAB_BAR_HEIGHT, 0, 0, this.side, this.listBottom() - TAB_BAR_HEIGHT, 32, 32);
 		graphics.blit(RenderPipelines.GUI_TEXTURED, Screen.INWORLD_FOOTER_SEPARATOR, 0, this.listBottom(), 0, 0, this.side, 2, 32, 2);
-		//?} else if >=1.21.2 {
-		/*graphics.blit(net.minecraft.client.renderer.RenderType::guiTextured, LIST_BACKGROUND, 0, TAB_BAR_HEIGHT, 0, 0, this.side, this.listBottom() - TAB_BAR_HEIGHT, 32, 32);
-		graphics.blit(net.minecraft.client.renderer.RenderType::guiTextured, Screen.INWORLD_FOOTER_SEPARATOR, 0, this.listBottom(), 0, 0, this.side, 2, 32, 2);
-		*///?} else if >=1.21 {
-		/*com.mojang.blaze3d.systems.RenderSystem.enableBlend();
-		graphics.blit(LIST_BACKGROUND, 0, TAB_BAR_HEIGHT, 0, 0, this.side, this.listBottom() - TAB_BAR_HEIGHT, 32, 32);
-		graphics.blit(Screen.INWORLD_FOOTER_SEPARATOR, 0, this.listBottom(), 0, 0, this.side, 2, 32, 2);
-		com.mojang.blaze3d.systems.RenderSystem.disableBlend();
-		*///?} else {
-		/*// 1.20.1 has neither texture. Each is a flat colour per row, the same as ScreenArt fills.
-		graphics.fill(0, TAB_BAR_HEIGHT, this.side, this.listBottom(), 0x70000000);
-		graphics.fill(0, this.listBottom(), this.side, this.listBottom() + 1, 0xBF000000);
-		graphics.fill(0, this.listBottom() + 1, this.side, this.listBottom() + 2, 0x33FFFFFF);
-		*///?}
 	}
 
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-		// Before 1.21.6 this draws the background too, so the tab bar goes after it.
-		//? if <1.21 {
-		/*this.drawBackground(graphics);
-		*///?}
 		super.extractRenderState(graphics, mouseX, mouseY, a);
 		ScreenRectangle area = this.tabArea;
 		if (area != null) {
@@ -1040,20 +966,11 @@ public final class SettingsScreen extends Screen {
 		}
 	}
 
-	// The mouse wheel had only the one axis on 1.20.1.
 	@Override
-	//? if >=1.21 {
 	public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
 		return this.wheel(x, y, scrollY) || super.mouseScrolled(x, y, scrollX, scrollY);
 	}
-	//?} else {
-	/*public boolean mouseScrolled(double x, double y, double scrollY) {
-		return this.wheel(x, y, scrollY) || super.mouseScrolled(x, y, scrollY);
-	}
-	*///?}
 
-	// Mouse events came as separate numbers before 1.21.9.
-	//? if >=1.21.9 {
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
 		if (event.button() == 0 && this.grabScrollbar(event.x(), event.y())) {
@@ -1072,39 +989,12 @@ public final class SettingsScreen extends Screen {
 		this.draggingScrollbar = false;
 		return super.mouseReleased(event);
 	}
-	//?} else {
-	/*@Override
-	public boolean mouseClicked(double x, double y, int button) {
-		if (button == 0 && this.grabScrollbar(x, y)) {
-			return true;
-		}
-		return this.clipped(x, y, () -> super.mouseClicked(x, y, button));
-	}
-
-	@Override
-	public boolean mouseDragged(double x, double y, int button, double dx, double dy) {
-		return this.dragScrollbar(y) || super.mouseDragged(x, y, button, dx, dy);
-	}
-
-	@Override
-	public boolean mouseReleased(double x, double y, int button) {
-		this.draggingScrollbar = false;
-		return super.mouseReleased(x, y, button);
-	}
-	*///?}
 
 	// Ctrl+Tab and Ctrl+1 to 5 switch tabs, as in vanilla's tabbed screens, whatever has focus.
-	//? if >=1.21.9 {
 	@Override
 	public boolean keyPressed(KeyEvent event) {
 		return this.tabBar != null && this.tabBar.keyPressed(event) || super.keyPressed(event);
 	}
-	//?} else {
-	/*@Override
-	public boolean keyPressed(int key, int scanCode, int modifiers) {
-		return this.tabBar != null && this.tabBar.keyPressed(key) || super.keyPressed(key, scanCode, modifiers);
-	}
-	*///?}
 
 	@Override
 	public void removed() {

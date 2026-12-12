@@ -257,11 +257,7 @@ final class WaypointSelectTest {
 
 	private static void scroll(ClientGameTestContext context, int direction) {
 		context.runOnClient(mc -> {
-			//? if >=1.21 {
 			mc.gui.screen().mouseScrolled(mc.gui.screen().width / 2.0, 120, 0, direction);
-			//?} else {
-			/*mc.gui.screen().mouseScrolled(mc.gui.screen().width / 2.0, 120, direction);
-			*///?}
 		});
 	}
 

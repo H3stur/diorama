@@ -258,11 +258,7 @@ final class FolderManyTest {
 	private static void wheelToEnd(ClientGameTestContext context) {
 		for (int i = 0; i < 60; i++) {
 			context.runOnClient(mc -> {
-				//? if >=1.21 {
 				mc.gui.screen().mouseScrolled(mc.gui.screen().width / 2.0, 120, 0, -1);
-				//?} else {
-				/*mc.gui.screen().mouseScrolled(mc.gui.screen().width / 2.0, 120, -1);
-				*///?}
 			});
 		}
 		context.waitTicks(2);

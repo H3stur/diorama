@@ -137,13 +137,7 @@ public final class WaypointIcons {
 
 	/** An image's pixel as ARGB. */
 	static int argb(NativeImage image, int x, int y) {
-		//? if >=1.21.2 {
 		return image.getPixel(x, y);
-		//?} else {
-		/*// Only the ABGR getter existed; swap red and blue.
-		int abgr = image.getPixelRGBA(x, y);
-		return (abgr & 0xFF00FF00) | (abgr >> 16 & 0xFF) | (abgr & 0xFF) << 16;
-		*///?}
 	}
 
 	/** The icon centred on a {@link #TILE}, shrunk by a whole factor first if it's bigger, so every pin is the same size. */

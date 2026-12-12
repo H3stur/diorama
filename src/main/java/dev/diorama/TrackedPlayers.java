@@ -51,35 +51,20 @@ public final class TrackedPlayers {
 		if (id == null) {
 			return;
 		}
-		//? if >=1.21.5 {
 		boolean removed = tag.getBooleanOr("r", false);
-		//?} else {
-		/*// Before 1.21.5 a missing value read as false, 0 or "".
-		boolean removed = tag.getBoolean("r");
-		*///?}
 		if (removed) {
 			PLAYERS.remove(id);
 			if (!FROM_DIORAMA.containsKey(id)) {
 				STAND_INS.remove(id);
 			}
 		} else {
-			//? if >=1.21.5 {
 			PLAYERS.put(id, new Tracked(tag.getDoubleOr("x", 0), tag.getDoubleOr("y", 0), tag.getDoubleOr("z", 0), tag.getStringOr("d", "")));
-			//?} else {
-			/*PLAYERS.put(id, new Tracked(tag.getDouble("x"), tag.getDouble("y"), tag.getDouble("z"), tag.getString("d")));
-			*///?}
 		}
 	}
 
 	private static @Nullable UUID uuid(CompoundTag tag) {
-		//? if >=1.21.5 {
 		int[] ints = tag.getIntArray("i").orElse(new int[0]);
 		long[] longs = tag.getLongArray("i").orElse(new long[0]);
-		//?} else {
-		/*// Before 1.21.5 a missing or other-typed array read as empty.
-		int[] ints = tag.getIntArray("i");
-		long[] longs = tag.getLongArray("i");
-		*///?}
 		if (ints.length == 4) {
 			return UUIDUtil.uuidFromIntArray(ints);
 		}
@@ -174,12 +159,7 @@ public final class TrackedPlayers {
 				continue;
 			}
 			RemotePlayer standIn = STAND_INS.computeIfAbsent(id, uuid -> new RemotePlayer(level, info.getProfile()));
-			//? if >=1.21.5 {
 			standIn.snapTo(tracked.x(), tracked.y(), tracked.z());
-			//?} else {
-			/*// Sets the previous position too, as snapTo does, so the face doesn't slide from the old spot.
-			standIn.moveTo(tracked.x(), tracked.y(), tracked.z());
-			*///?}
 			out.add(standIn);
 		}
 		return out;

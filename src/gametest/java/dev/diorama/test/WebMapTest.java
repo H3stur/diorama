@@ -24,12 +24,6 @@ import javax.imageio.ImageIO;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.world.level.levelgen.Heightmap;
 import org.jspecify.annotations.Nullable;
-//? if >=1.21.4 && fabric {
-import dev.diorama.web.WebMap;
-import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerConnection;
-import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
-import net.fabricmc.loader.api.FabricLoader;
-//?}
 
 /**
  * The web map on a dedicated server, with a player exploring it (opt-in: DIORAMA_TESTS=web-map).
@@ -93,28 +87,7 @@ final class WebMapTest {
 			}
 			return;
 		}
-		//? if >=1.21.4 && fabric {
-		Path config = FabricLoader.getInstance().getConfigDir().resolve("diorama-server.properties");
-		write(config, settings);
-		try (TestDedicatedServerContext server = context.worldBuilder()
-			.setUseConsistentSettings(false)
-			.adjustSettings(s -> s.setSeed("diorama"))
-			.createServer(DioramaClientTest.serverProperties())) {
-			try (TestDedicatedServerConnection connection = server.connect()) {
-				if (WebMap.get() == null) {
-					throw new AssertionError("The web map didn't start on the dedicated server");
-				}
-				explore(context, port, server::runCommand, null);
-			}
-		} finally {
-			try {
-				Files.deleteIfExists(config);
-			} catch (IOException ignored) {
-			}
-		}
-		//?} else {
-		/*throw new AssertionError("web-map needs a dedicated server: run it with --env DIORAMA_REAL_SERVER=1");
-		*///?}
+		throw new AssertionError("web-map needs a dedicated server: run it with --env DIORAMA_REAL_SERVER=1");
 	}
 
 	/** The control run: the player explores and the server saves, as in {@link #explore}, with no web map. */

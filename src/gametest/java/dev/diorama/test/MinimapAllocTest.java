@@ -223,20 +223,7 @@ final class MinimapAllocTest {
 			if (registered) {
 				return true;
 			}
-			//? if >=1.21.6 && fabric {
-			net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry.attachElementBefore(Diorama.id("minimap"), Diorama.id("test_alloc_before"), (graphics, delta) -> start());
-			net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry.attachElementAfter(Diorama.id("minimap"), Diorama.id("test_alloc_after"), (graphics, delta) -> end());
-			registered = true;
-			//?} else if fabric {
-			/*// Diorama's callback is in the default phase; this phase goes before it, and a callback added now comes after it.
-			var event = net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT;
-			var first = Diorama.id("test_alloc_before");
-			event.addPhaseOrdering(first, net.fabricmc.fabric.api.event.Event.DEFAULT_PHASE);
-			event.register(first, (graphics, delta) -> start());
-			event.register((graphics, delta) -> end());
-			registered = true;
-			*///?} else if neoforge {
-			/*var minimap = Diorama.id("minimap");
+			var minimap = Diorama.id("minimap");
 			net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.RenderGuiLayerEvent.Pre.class, event -> {
 				if (event.getName().equals(minimap)) {
 					start();
@@ -248,7 +235,6 @@ final class MinimapAllocTest {
 				}
 			});
 			registered = true;
-			*///?}
 			return registered;
 		});
 	}

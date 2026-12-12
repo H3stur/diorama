@@ -457,11 +457,6 @@ public class DioramaClientTest implements FabricClientGameTest {
 			if (tests.contains("fog-mask")) {
 				FogMaskBuildTest.run(context, world);
 			}
-			//? if <1.21.6 {
-			/*if (tests.contains("broken-fog")) {
-				brokenFog(context);
-			}
-			*///?}
 			if (spawnCell != null) {
 				spawnProbesBeforeLeaving(context, world, spawnCell);
 				// Go far from spawn, so its chunks are long gone once the world is reopened.
@@ -489,9 +484,6 @@ public class DioramaClientTest implements FabricClientGameTest {
 					AddonApiTest.reopened(context, reopened);
 					AddonViewTest.run(context, reopened);
 					AddonMarkersTest.run(context, reopened);
-					//? if >=1.21.6 && fabric {
-					AddonWaypointsTest.frames(context, reopened);
-					//?}
 					AddonWaypointsTest.measure(context);
 				}
 				if (tests.contains("nether-roof")) {
@@ -641,54 +633,9 @@ public class DioramaClientTest implements FabricClientGameTest {
 		if (tests.contains("shared-changes")) {
 			SharedChangesTest.run(context);
 		}
-		//? if >=1.21.4 && fabric {
-		if (tests.contains("share-settings")) {
-			ShareTest.settings(context);
-		}
-		if (tests.contains("shared-map")) {
-			SharedMapTest.run(context);
-		}
-		if (tests.contains("xaero-real-server")) {
-			XaeroRealTest.server(context);
-		}
-		if (tests.contains("seen-biomes")) {
-			SeenBiomesTest.run(context);
-		}
-		if (tests.contains("unsent-chunks")) {
-			UnsentChunksTest.run(context);
-		}
-		if (tests.contains("game-time-server")) {
-			GameTimeTest.onServer(context);
-		}
-		if (tests.contains("spectate-server")) {
-			SpectateTest.onServer(context);
-		}
-		//?}
 		// The server's side of Xaero's channels goes through Fabric API networking, so these run on
 		// Fabric only, and from 1.21, whose networking has payload types. On NeoForge and on 1.20.1
 		// the shim can't start a dedicated server anyway.
-		//? if >=1.21 && fabric {
-		if (tests.contains("server-id")) {
-			serverLevelIds(context);
-		}
-		if (tests.contains("tracked-players")) {
-			trackedPlayers(context);
-			// BuildPrint takes these channels for itself, so Diorama isn't their handler, and nobody
-			// else answers the server: it reads and answers on the way.
-			answerOnAnotherModsChannel();
-			dev.diorama.XaeroChannels.leaveToAnotherModForTests(true);
-			try {
-				trackedPlayers(context);
-			} finally {
-				dev.diorama.XaeroChannels.leaveToAnotherModForTests(false);
-			}
-		}
-		//?}
-		//? if >=1.21.11 && fabric {
-		if (tests.contains("realms")) {
-			realms(context);
-		}
-		//?}
 		if (tests.contains("addons-settings")) {
 			// Last of all, so every section before it sees the test addons ticked.
 			AddonsSettingsTest.switchedOffForRestart(context);
@@ -1429,7 +1376,6 @@ public class DioramaClientTest implements FabricClientGameTest {
 	 * it joins the dimension button under its own name, and teleporting there works.
 	 */
 	private static void moddedDimension(ClientGameTestContext context) {
-		//? if >=26.3 {
 		String moon = "diorama_test:moon";
 		TestWorldSave save;
 		try (TestSingleplayerContext world = context.worldBuilder()
@@ -1498,7 +1444,6 @@ public class DioramaClientTest implements FabricClientGameTest {
 			clickMenu(context, "Teleport here");
 			context.waitFor(mc -> mc.level.dimension().identifier().toString().equals(moon) && mc.gui.screen() == null, 400);
 		}
-		//?}
 	}
 
 	/** Waits for the map on screen to show a dimension and something of it. */
@@ -1624,141 +1569,6 @@ public class DioramaClientTest implements FabricClientGameTest {
 		OTHER
 	}
 
-	//? if >=1.21.11 && fabric {
-	/**
-	 * A realm that went to sleep wakes up at another address. Joined through Realms' own connection
-	 * code at one address, then at another, the realm keeps its map and waypoints. The map an older
-	 * Diorama kept under the realm's address becomes the realm's, and another realm on the same
-	 * server and seed gets a folder of its own.
-	 */
-	private static void realms(ClientGameTestContext context) {
-		String realm = WorldKey.key("realm", Long.toString(REALM_ID));
-		String otherRealm = WorldKey.key("realm", Long.toString(REALM_ID + 1));
-		String oldAddress = WorldKey.key("realms", "127.0.0.1");
-		context.runOnClient(mc -> {
-			try (java.util.stream.Stream<java.nio.file.Path> old = java.nio.file.Files.list(WorldKey.folder("."))) {
-				for (java.nio.file.Path folder : old.filter(p -> p.getFileName().toString().startsWith(realm)
-					|| p.getFileName().toString().startsWith(otherRealm) || p.getFileName().toString().startsWith(oldAddress)).toList()) {
-					org.apache.commons.io.FileUtils.deleteDirectory(folder.toFile());
-				}
-			} catch (java.io.IOException e) {
-				throw new AssertionError(e);
-			}
-		});
-		try (TestDedicatedServerContext server = context.worldBuilder()
-			.setUseConsistentSettings(false)
-			.adjustSettings(s -> s.setSeed("diorama-realm"))
-			.createServer(serverProperties())) {
-			String first = playOnRealm(context, server, "localhost", REALM_ID, RealmVisit.FIRST);
-			if (!first.startsWith(realm + "-")) {
-				throw new AssertionError("The realm's folder isn't named by its ID: " + first);
-			}
-			// Where an older Diorama would have kept it: under the address the realm runs at next.
-			String legacy = oldAddress + first.substring(realm.length());
-			context.runOnClient(mc -> {
-				try {
-					java.nio.file.Files.move(WorldKey.folder(first), WorldKey.folder(legacy));
-				} catch (java.io.IOException e) {
-					throw new AssertionError(e);
-				}
-			});
-			String woken = playOnRealm(context, server, "127.0.0.1", REALM_ID, RealmVisit.RETURN);
-			if (!first.equals(woken)) {
-				throw new AssertionError("The realm opened another folder at its new address: " + first + " then " + woken);
-			}
-			boolean legacyLeft = context.computeOnClient(mc -> java.nio.file.Files.exists(WorldKey.folder(legacy)));
-			if (legacyLeft) {
-				throw new AssertionError("The realm's map under its address wasn't moved to the realm's folder: " + legacy);
-			}
-			String other = playOnRealm(context, server, "127.0.0.1", REALM_ID + 1, RealmVisit.OTHER);
-			if (!other.startsWith(otherRealm + "-")) {
-				throw new AssertionError("Another realm at the same address got " + other);
-			}
-		}
-	}
-
-	/** Joins the server as realm {@code id} at {@code host}, does the visit's part, leaves, and returns the realm's folder. */
-	private static String playOnRealm(ClientGameTestContext context, TestDedicatedServerContext server, String host, long id, RealmVisit visit) {
-		net.minecraft.realms.RealmsConnect connect = context.computeOnClient(mc -> new net.minecraft.realms.RealmsConnect(new net.minecraft.client.gui.screens.TitleScreen()));
-		context.setScreen(() -> new RealmsJoinScreen(connect));
-		context.runOnClient(mc -> {
-			com.mojang.realmsclient.dto.RealmsServer realm = new com.mojang.realmsclient.dto.RealmsServer();
-			realm.id = id;
-			realm.name = "Diorama Realm";
-			connect.connect(realm, new net.minecraft.client.multiplayer.resolver.ServerAddress(host, SERVER_PORT));
-		});
-		context.waitFor(mc -> MapSession.get() != null && mc.player != null && MapSession.get().map().chunkCount() > 150, 2400);
-		server.runCommand("time set noon");
-		server.runCommand("weather clear");
-		settle(context, 60);
-		String joined = context.computeOnClient(mc -> mc.getCurrentServer() == null ? null : mc.getCurrentServer().isRealm() + " " + mc.getCurrentServer().ip);
-		if (!("true " + host).equals(joined)) {
-			throw new AssertionError("Not joined as a realm at " + host + ": " + joined);
-		}
-		String key = context.computeOnClient(mc -> WorldKey.current());
-		dev.diorama.Diorama.LOGGER.info("Realm {} at {}: folder {}", id, host, key);
-		List<String> names = context.computeOnClient(mc -> WaypointStore.get().all().stream().map(w -> w.name).toList());
-		switch (visit) {
-			case FIRST -> {
-				context.runOnClient(mc -> {
-					BlockPos at = mc.player.blockPosition();
-					WaypointStore.get().add(new Waypoint("Realm Camp", at.getX(), at.getY(), at.getZ(), mc.level.dimension().identifier().toString(), Waypoint.PALETTE[3]));
-				});
-				for (int x = 200; x <= 600; x += 200) {
-					server.runCommand("tp @a " + x + " 200 0");
-					context.waitTicks(20);
-					settle(context, 60);
-				}
-			}
-			case RETURN -> {
-				// Zoomed out over what the first visit walked. The player comes back where they left, at
-				// x 600, so the map near spawn is from the first visit alone.
-				context.setScreen(MapScreen::new);
-				lookAtPlayer(context, 0.25, TileKey.SURFACE);
-				settle(context, 40);
-				context.takeScreenshot("realms-woken");
-				context.setScreen(() -> null);
-				float known = context.computeOnClient(mc -> overviewKnown(100, Projection.v(70, 0)));
-				if (!names.contains("Realm Camp")) {
-					throw new AssertionError("The realm lost its waypoint at its new address: " + names);
-				}
-				if (known < 0.5F) {
-					throw new AssertionError("The realm lost its map at its new address: the strip east of spawn is " + known + " known");
-				}
-			}
-			case OTHER -> {
-				float known = context.computeOnClient(mc -> overviewKnown(100, Projection.v(70, 0)));
-				if (names.contains("Realm Camp")) {
-					throw new AssertionError("Another realm shows the first realm's waypoint: " + names);
-				}
-				if (known > 0.1F) {
-					throw new AssertionError("Another realm shows the first realm's map: the strip east of spawn is " + known + " known");
-				}
-			}
-		}
-		context.runOnClient(mc -> {
-			mc.level.disconnect(net.minecraft.network.chat.Component.literal("The realm went to sleep"));
-			mc.disconnect(new net.minecraft.client.gui.screens.TitleScreen(), false);
-		});
-		context.waitFor(mc -> mc.level == null && MapSession.get() == null, 600);
-		return key;
-	}
-
-	/** Ticks a Realms connection while it logs in, as Realms' connecting screen does. */
-	private static final class RealmsJoinScreen extends net.minecraft.client.gui.screens.Screen {
-		private final net.minecraft.realms.RealmsConnect connect;
-
-		RealmsJoinScreen(net.minecraft.realms.RealmsConnect connect) {
-			super(net.minecraft.network.chat.Component.literal("Joining a realm"));
-			this.connect = connect;
-		}
-
-		@Override
-		public void tick() {
-			this.connect.tick();
-		}
-	}
-	//?}
 
 	/** Level ID messages as MapModCompanion sent them through Velocity, for two same-seed servers. */
 	private static final byte[] LOBBY_ID = {0, 124, 86, -44, -107};
@@ -1766,153 +1576,10 @@ public class DioramaClientTest implements FabricClientGameTest {
 	/** What the dedicated server sends a player a second after they join: a level ID message, or nothing. */
 	private static byte @Nullable [] levelIdOnJoin;
 	private static boolean joinHooked;
-	//? if >=1.21 {
 	private static final net.minecraft.network.protocol.common.custom.CustomPacketPayload.Type<dev.diorama.XaeroChannels.Message> WORLD_INFO =
 		new net.minecraft.network.protocol.common.custom.CustomPacketPayload.Type<>(net.minecraft.resources.Identifier.fromNamespaceAndPath("worldinfo", "world_id"));
-	//?}
 
-	//? if >=1.21 && fabric {
-	/**
-	 * A network's two servers whose worlds share a seed, each naming its world with a level ID a
-	 * second after the player joins, as MapModCompanion does: they keep separate maps and
-	 * waypoints. A server that names its world without declaring a channel gets the seed's folder
-	 * on the first visit, and keeps it for that visit when the ID comes. From the next visit on,
-	 * the map waits for the ID, since the address named a world before.
-	 */
-	private static void serverLevelIds(ClientGameTestContext context) {
-		String address = WorldKey.key("server", "localhost:" + SERVER_PORT);
-		context.runOnClient(mc -> {
-			try (java.util.stream.Stream<java.nio.file.Path> old = java.nio.file.Files.list(WorldKey.folder("."))) {
-				for (java.nio.file.Path folder : old.filter(p -> p.getFileName().toString().startsWith(address)).toList()) {
-					org.apache.commons.io.FileUtils.deleteDirectory(folder.toFile());
-				}
-			} catch (java.io.IOException e) {
-				throw new AssertionError(e);
-			}
-		});
-		if (!joinHooked) {
-			joinHooked = true;
-			net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.serverboundPlay().register(WORLD_INFO, dev.diorama.XaeroChannels.codec(WORLD_INFO));
-			net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
-				byte[] message = levelIdOnJoin;
-				if (message != null) {
-					Thread later = new Thread(() -> {
-						try {
-							Thread.sleep(1000);
-						} catch (InterruptedException e) {
-							return;
-						}
-						server.execute(() -> sender.sendPacket(new dev.diorama.XaeroChannels.Message(dev.diorama.XaeroChannels.MINIMAP, message[0], java.util.Arrays.copyOfRange(message, 1, message.length))));
-					});
-					later.setDaemon(true);
-					later.start();
-				}
-			});
-		}
-		String seeded = playOnServer(context, "diorama-shared", "id-late", null, "Old Camp", List.of(), List.of(), null, LOBBY_ID);
-		if (!seeded.startsWith(address + "-world-")) {
-			throw new AssertionError("A level ID after the map opened moved it out of the seed's folder: " + seeded);
-		}
-		// The ID came, so this time the map waits for it, still with no channel declared.
-		String lobby = playOnServer(context, "diorama-shared", "id-lobby", null, "Lobby Camp", List.of(), List.of("Old Camp"), false, LOBBY_ID);
-		// Listen where MapModCompanion does, so the server declares a channel that comes with
-		// level IDs, as servers that send them do.
-		net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.registerGlobalReceiver(WORLD_INFO, (message, ctx) -> {
-		});
-		String survival = playOnServer(context, "diorama-shared", "id-survival", null, "Survival Camp", List.of(), List.of("Old Camp", "Lobby Camp"), false, SURVIVAL_ID);
-		net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.unregisterGlobalReceiver(WORLD_INFO.id());
-		String lobbyAgain = playOnServer(context, "diorama-shared", "id-lobby-again", null, null, List.of("Lobby Camp"), List.of("Old Camp", "Survival Camp"), true, LOBBY_ID);
-		// With Xaero's mods installed, the channels are theirs and Diorama has no handler there,
-		// but it still reads the level ID on the way: survival opens its own folder again.
-		dev.diorama.XaeroChannels.handOverForTests(true);
-		String survivalWithXaero;
-		try {
-			survivalWithXaero = playOnServer(context, "diorama-shared", "id-survival-xaero", null, null, List.of("Survival Camp"), List.of("Old Camp", "Lobby Camp"), true, SURVIVAL_ID);
-			levelIdBeforeHop(context, address, false);
-			levelIdBeforeHop(context, address, true);
-		} finally {
-			dev.diorama.XaeroChannels.handOverForTests(false);
-		}
-		// Another mod holding the channels reads them on the way too.
-		dev.diorama.XaeroChannels.leaveToAnotherModForTests(true);
-		String survivalWithAnotherMod;
-		try {
-			survivalWithAnotherMod = playOnServer(context, "diorama-shared", "id-survival-other-mod", null, null, List.of("Survival Camp"), List.of("Old Camp", "Lobby Camp"), true, SURVIVAL_ID);
-		} finally {
-			dev.diorama.XaeroChannels.leaveToAnotherModForTests(false);
-		}
-		levelIdOnJoin = null;
-		if (!survivalWithXaero.equals(survival)) {
-			throw new AssertionError("With Xaero's mods holding the channels, survival opened " + survivalWithXaero + ", not " + survival);
-		}
-		if (!survivalWithAnotherMod.equals(survival)) {
-			throw new AssertionError("With another mod holding the channels, survival opened " + survivalWithAnotherMod + ", not " + survival);
-		}
-		if (!lobby.equals(address + "-id-7c56d495") || !survival.equals(address + "-id-04adb1e4")) {
-			throw new AssertionError("The level IDs didn't name the folders: " + lobby + ", " + survival);
-		}
-		if (!lobby.equals(lobbyAgain)) {
-			throw new AssertionError("Coming back to the lobby opened another folder: " + lobby + " then " + lobbyAgain);
-		}
-		List<String> old = context.computeOnClient(mc -> WaypointStore.open(seeded).all().stream().map(w -> w.name).toList());
-		if (!old.equals(List.of("Old Camp"))) {
-			throw new AssertionError("The seed's folder lost its waypoint or took another world's: " + old);
-		}
-	}
-	//?}
 
-	//? if >=1.21 && fabric {
-	/**
-	 * A level ID the server sends just before moving the player to the Nether names the level it
-	 * came in, not the Nether, which waits for its own: the ID keeps its place among the packets,
-	 * also in a bundle ({@code bundled}), whose packets the client handles on its own thread. Run
-	 * while Xaero's mods hold the channels, where Diorama reads IDs on the way to them.
-	 */
-	private static void levelIdBeforeHop(ClientGameTestContext context, String address, boolean bundled) {
-		levelIdOnJoin = LOBBY_ID;
-		try (TestDedicatedServerContext server = context.worldBuilder()
-			.setUseConsistentSettings(false)
-			.adjustSettings(s -> s.setSeed("diorama-hop"))
-			.createServer(serverProperties())) {
-			try (TestDedicatedServerConnection connection = server.connect()) {
-				context.waitFor(mc -> MapSession.get() != null && MapSession.get().map().chunkCount() > 50, 2400);
-				String overworld = context.computeOnClient(mc -> WorldKey.current());
-				// The overworld's ID again, then the move to the Nether. The client only runs when the
-				// test lets it, so both are waiting when it next handles packets, as when they reach a
-				// client mid-frame. It handles them and opens the Nether's map, or waits for its ID,
-				// which comes after. However long that takes: on a slow machine the test's own wait
-				// below can outlast the second the map gives a server to name a new level.
-				WorldKey.waitForIdsForever = true;
-				String nether;
-				try {
-					server.runOnServer(s -> {
-						net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket id = new net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket(
-							new dev.diorama.XaeroChannels.Message(dev.diorama.XaeroChannels.MINIMAP, LOBBY_ID[0], java.util.Arrays.copyOfRange(LOBBY_ID, 1, LOBBY_ID.length)));
-						s.getPlayerList().getPlayers().get(0).connection.send(bundled
-							? new net.minecraft.network.protocol.game.ClientboundBundlePacket(List.<net.minecraft.network.protocol.Packet<? super net.minecraft.network.protocol.game.ClientGamePacketListener>>of(id))
-							: id);
-						s.getCommands().performPrefixedCommand(s.createCommandSourceStack(), "execute in minecraft:the_nether run tp @a 0 100 0");
-					});
-					try {
-						Thread.sleep(500);
-					} catch (InterruptedException e) {
-						throw new AssertionError(e);
-					}
-					context.waitTicks(5);
-					sendXaero(server, SURVIVAL_ID);
-					context.waitFor(mc -> mc.level != null && mc.level.dimension() == net.minecraft.world.level.Level.NETHER && WorldKey.current() != null, 600);
-					nether = context.computeOnClient(mc -> WorldKey.current());
-				} finally {
-					WorldKey.waitForIdsForever = false;
-				}
-				levelIdOnJoin = null;
-				if (!overworld.equals(address + "-id-7c56d495") || !nether.equals(address + "-id-04adb1e4")) {
-					throw new AssertionError("The ID sent " + (bundled ? "in a bundle " : "") + "before the move to the Nether named the wrong level: overworld " + overworld + ", Nether " + nether);
-				}
-			}
-		}
-	}
-	//?}
 
 	/** Bob's offline-mode UUID, and his position as XaeroTracker sent it: x 640.5, y 120, z 30.5 in the overworld. */
 	private static final UUID BOB = UUID.fromString("faa5dca3-c3d4-354b-ae1b-dde9e5a14b3b");
@@ -1926,99 +1593,6 @@ public class DioramaClientTest implements FabricClientGameTest {
 	 * with their face and name, move when the server says they moved, hide under fair play, and
 	 * go when the server stops tracking them.
 	 */
-	//? if >=1.21 && fabric {
-	private static void trackedPlayers(ClientGameTestContext context) {
-		java.util.Properties properties = serverProperties();
-		java.util.concurrent.atomic.AtomicInteger answers = new java.util.concurrent.atomic.AtomicInteger();
-		// Bob is higher up than the radar's default height range reaches, which hides players as it does mobs.
-		int range = context.computeOnClient(mc -> Settings.get().radarRange);
-		context.runOnClient(mc -> Settings.get().radarRange = 128);
-		net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.registerGlobalReceiver(dev.diorama.XaeroChannels.MINIMAP, (message, ctx) -> {
-			if (message.kind() == 1 && java.util.Arrays.equals(message.body(), new byte[] {0, 0, 0, 3})) {
-				answers.incrementAndGet();
-			}
-		});
-		try (TestDedicatedServerContext server = context.worldBuilder()
-			.setUseConsistentSettings(false)
-			.adjustSettings(s -> s.setSeed("diorama-tracked"))
-			.createServer(properties)) {
-			try (TestDedicatedServerConnection connection = server.connect()) {
-				server.runCommand("time set noon");
-				server.runCommand("weather clear");
-				context.waitFor(mc -> MapSession.get() != null && MapSession.get().map().chunkCount() > 150, 2400);
-				server.runOnServer(s -> {
-					// Bob is on the tab list, as players elsewhere on the server are, but not in the
-					// client's world: he's far away.
-					net.minecraft.server.level.ServerPlayer alice = s.getPlayerList().getPlayers().get(0);
-					net.minecraft.server.level.ServerPlayer bob = new net.minecraft.server.level.ServerPlayer(s, s.overworld(), new GameProfile(BOB, "Bob"),
-						net.minecraft.server.level.ClientInformation.createDefault());
-					// The tab list entry reads the player's latency from their connection.
-					bob.connection = alice.connection;
-					alice.connection.send(net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.createPlayerInitializing(List.of(bob)));
-					sendXaero(alice, new byte[] {1, 0, 0, 0, 3});
-				});
-				context.waitFor(mc -> answers.get() > 0, 200);
-				sendXaero(server, BOB_TRACKED);
-				context.setScreen(MapScreen::new);
-				context.runOnClient(mc -> ((MapScreen) mc.gui.screen()).lookAt(600, Projection.v(120, 30.5), 1.0, TileKey.SURFACE));
-				settle(context, 20);
-				context.takeScreenshot("tracked-players-01-far");
-				waitForBob(context, 640.5, "where XaeroTracker put him");
-
-				byte[] moved = BOB_TRACKED.clone();
-				java.nio.ByteBuffer.wrap(moved, indexAfter(moved, new byte[] {6, 0, 1, 'x'}), 8).putDouble(580.5);
-				sendXaero(server, moved);
-				waitForBob(context, 580.5, "after he moved");
-				context.takeScreenshot("tracked-players-02-moved");
-
-				server.runCommand("tellraw @a \"§f§a§i§r§x§a§e§r§o\"");
-				waitForBob(context, null, "under fair play");
-				context.takeScreenshot("tracked-players-03-fair-play");
-				server.runCommand("tellraw @a \"§r§e§s§e§t§x§a§e§r§o\"");
-				waitForBob(context, 580.5, "after fair play ended");
-
-				// A remove names only the player, as servers send it.
-				byte[] uuid = java.util.Arrays.copyOfRange(BOB_TRACKED, indexAfter(BOB_TRACKED, new byte[] {11, 0, 1, 'i'}), indexAfter(BOB_TRACKED, new byte[] {11, 0, 1, 'i'}) + 20);
-				java.io.ByteArrayOutputStream removed = new java.io.ByteArrayOutputStream();
-				removed.writeBytes(new byte[] {2, 10, 1, 0, 1, 'r', 1, 11, 0, 1, 'i'});
-				removed.writeBytes(uuid);
-				removed.write(0);
-				sendXaero(server, removed.toByteArray());
-				waitForBob(context, null, "after the server stopped tracking him");
-				// Tracked again, then the tracker reset that comes before the server sends everyone again.
-				sendXaero(server, BOB_TRACKED);
-				waitForBob(context, 640.5, "when tracked again");
-				sendXaero(server, new byte[] {3});
-				waitForBob(context, null, "after the tracker reset");
-				context.setScreen(() -> null);
-			}
-		} finally {
-			net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.unregisterGlobalReceiver(dev.diorama.XaeroChannels.MINIMAP.id());
-			context.runOnClient(mc -> Settings.get().radarRange = range);
-		}
-	}
-
-	/** Diorama's answer goes out on a channel it has no codec for, as when another mod has the channel. */
-	private static void answerOnAnotherModsChannel() {
-		net.minecraft.resources.Identifier channel = net.minecraft.resources.Identifier.fromNamespaceAndPath("diorama-test", "no-codec");
-		dev.diorama.XaeroChannels.Message answer = new dev.diorama.XaeroChannels.Message(
-			new net.minecraft.network.protocol.common.custom.CustomPacketPayload.Type<>(channel), 1, new byte[] {0, 0, 0, 3});
-		net.minecraft.network.FriendlyByteBuf written = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
-		net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket.STREAM_CODEC.encode(written, new net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket(answer));
-		if (!written.readIdentifier().equals(channel) || written.readableBytes() != 5 || written.readByte() != 1 || written.readInt() != 3) {
-			throw new AssertionError("The answer wasn't written as it is: " + answer);
-		}
-	}
-
-	private static void sendXaero(TestDedicatedServerContext server, byte[] message) {
-		server.runOnServer(s -> sendXaero(s.getPlayerList().getPlayers().get(0), message));
-	}
-
-	private static void sendXaero(net.minecraft.server.level.ServerPlayer player, byte[] message) {
-		net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player,
-			new dev.diorama.XaeroChannels.Message(dev.diorama.XaeroChannels.MINIMAP, message[0], java.util.Arrays.copyOfRange(message, 1, message.length)));
-	}
-	//?}
 
 	private static int indexAfter(byte[] bytes, byte[] pattern) {
 		for (int i = 0; i + pattern.length <= bytes.length; i++) {
@@ -3132,12 +2706,7 @@ public class DioramaClientTest implements FabricClientGameTest {
 			camera(context, at, facing[0], facing[1], 70 * Math.pow(narrowFov / 70, s), 3);
 			context.takeScreenshot(String.format("showcase-demo-world-%03d", frame++));
 		}
-		//? if >=26.1 {
 		double fov = context.computeOnClient(mc -> (double) mc.gameRenderer.mainCamera().getFov());
-		//?} else {
-		/*// The camera keeps its field of view private here; the demo is recorded on the newest version anyway.
-		double fov = narrowFov;
-		*///?}
 		dev.diorama.Diorama.LOGGER.info("Demo ends {} blocks from the castle at a {} degree field of view", Math.round(distance), fov);
 
 		// The map, framed like the last frame: the same blocks per screen height at the castle.
@@ -3172,13 +2741,7 @@ public class DioramaClientTest implements FabricClientGameTest {
 	private static void camera(ClientGameTestContext context, double[] eye, float yaw, float pitch, double fov, int ticks) {
 		context.runOnClient(mc -> {
 			int option = Math.clamp((int) Math.ceil(fov), 30, 110);
-			//? if >=1.21.2 {
 			double narrowest = mc.player.getFieldOfViewModifier(true, 1.0F);
-			//?} else {
-			/*// The modifier took the effect scale from the options.
-			mc.options.fovEffectScale().set(1.0);
-			double narrowest = mc.player.getFieldOfViewModifier();
-			*///?}
 			mc.options.fov().set(option);
 			mc.options.fovEffectScale().set(Math.clamp((1 - fov / option) / (1 - narrowest), 0.0, 1.0));
 			mc.player.setDeltaMovement(Vec3.ZERO);
@@ -3240,12 +2803,7 @@ public class DioramaClientTest implements FabricClientGameTest {
 							int[] ours = {tints.grass()[i], tints.foliage()[i], tints.dryFoliage()[i], tints.water()[i]};
 							int[] game = {
 								BiomeColors.getAverageGrassColor(mc.level, pos), BiomeColors.getAverageFoliageColor(mc.level, pos),
-								//? if >=1.21.5 {
 								BiomeColors.getAverageDryFoliageColor(mc.level, pos), BiomeColors.getAverageWaterColor(mc.level, pos)
-								//?} else {
-								/*// No dry foliage before 1.21.5; the mod fills that slot with foliage.
-								BiomeColors.getAverageFoliageColor(mc.level, pos), BiomeColors.getAverageWaterColor(mc.level, pos)
-								*///?}
 							};
 							columns++;
 							for (int k = 0; k < 4; k++) {
@@ -3464,7 +3022,6 @@ public class DioramaClientTest implements FabricClientGameTest {
 		// A baby camel beside the adult: on versions where babies have a model of their own, each gets its own face.
 		world.getServer().runCommand("summon camel " + (x + 18) + " " + y + " " + (z + 18) + " {NoAI:1b,PersistenceRequired:1b,Silent:1b,Invulnerable:1b,Age:-24000}");
 		context.waitTicks(40);
-		//? if >=1.21.2 {
 		context.runOnClient(mc -> {
 			// Reading a face runs the model's animation and moves its parts; it must leave the model as it found it.
 			net.minecraft.world.entity.Entity creeper = null;
@@ -3498,7 +3055,6 @@ public class DioramaClientTest implements FabricClientGameTest {
 				throw new AssertionError("Reading a face changed the creeper model's head");
 			}
 		});
-		//?}
 		context.runOnClient(mc -> {
 			int listed = 0;
 			int same = 0;
@@ -3570,7 +3126,6 @@ public class DioramaClientTest implements FabricClientGameTest {
 					}
 				}
 			}
-			//? if >=26.1 {
 			String adultCamel = null;
 			String babyCamel = null;
 			for (net.minecraft.world.entity.Entity entity : mc.level.entitiesForRendering()) {
@@ -3586,7 +3141,6 @@ public class DioramaClientTest implements FabricClientGameTest {
 			if (adultCamel == null || babyCamel == null || !adultCamel.startsWith("128x128 ") || !babyCamel.startsWith("64x64 ")) {
 				wrong.append("\n  camel: adult ").append(adultCamel).append(", baby ").append(babyCamel).append(" (each should have its own model's face)");
 			}
-			//?}
 			if (!wrong.isEmpty()) {
 				throw new AssertionError("Faces read off the model differ from the hand-made ones:" + wrong);
 			}
@@ -3638,11 +3192,7 @@ public class DioramaClientTest implements FabricClientGameTest {
 			RemotePlayer other = new RemotePlayer(mc.level, new GameProfile(UUID.fromString("069a79f4-44e9-4726-a5be-fca90e38aaf5"), "Notch"));
 			other.setId(-424242);
 			other.snapTo(x - 3.5, y, z + 8.5);
-			//? if >=1.21 {
 			mc.level.addEntity(other);
-			//?} else {
-			/*mc.level.addPlayer(other.getId(), other);
-			*///?}
 		});
 		settle(context, 60);
 		context.takeScreenshot("radar-01-minimap");
@@ -3905,22 +3455,6 @@ public class DioramaClientTest implements FabricClientGameTest {
 		world.getServer().runCommand("tellraw @a \"§n§o§m§i§n§i§m§a§p\"");
 		context.waitTicks(20);
 		context.takeScreenshot("radar-04-no-minimap");
-		//? if fabric {
-		// A proxy can join another backend without disconnecting; its rules start afresh.
-		context.runOnClient(mc -> {
-			dev.diorama.ServerRules.onServerMessage(net.minecraft.network.chat.Component.literal("§x§a§e§r§o§m§m§n§e§t§h§e§r§i§s§f§a§i§r"));
-			net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.JOIN.invoker().onPlayReady(
-				mc.getConnection(), net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.getSender(), mc);
-			if (!dev.diorama.ServerRules.minimapAllowed() || !dev.diorama.ServerRules.radarAllowed()
-				|| dev.diorama.ServerRules.fogOfWar(false) != dev.diorama.ServerRules.alwaysFogOfWar()) {
-				throw new AssertionError("The new server inherited the previous server's map restrictions");
-			}
-			dev.diorama.ServerRules.onServerMessage(net.minecraft.network.chat.Component.literal("§f§a§i§r§x§a§e§r§o"));
-			if (!dev.diorama.ServerRules.fogOfWar(true)) {
-				throw new AssertionError("The new server inherited the previous server's Nether exemption");
-			}
-		});
-		//?}
 		world.getServer().runCommand("tellraw @a \"§r§e§s§e§t§x§a§e§r§o\"");
 		world.getServer().runCommand("time set noon");
 		world.getServer().runCommand("kill @e[type=!player]");
@@ -4141,16 +3675,8 @@ public class DioramaClientTest implements FabricClientGameTest {
 		context.runOnClient(mc -> {
 			try {
 				java.nio.file.Files.createDirectories(pack);
-				//? if >=1.21.9 {
 				int format = net.minecraft.SharedConstants.getCurrentVersion().packVersion(net.minecraft.server.packs.PackType.CLIENT_RESOURCES).major();
 				String formats = "\"pack_format\": " + format + ", \"min_format\": " + format + ", \"max_format\": " + format;
-				//?} else if >=1.21.6 {
-				/*int format = net.minecraft.SharedConstants.getCurrentVersion().packVersion(net.minecraft.server.packs.PackType.CLIENT_RESOURCES);
-				String formats = "\"pack_format\": " + format;
-				*///?} else {
-				/*int format = net.minecraft.SharedConstants.getCurrentVersion().getPackVersion(net.minecraft.server.packs.PackType.CLIENT_RESOURCES);
-				String formats = "\"pack_format\": " + format;
-				*///?}
 				java.nio.file.Files.writeString(pack.resolve("pack.mcmeta"), "{\"pack\": {" + formats + ", \"description\": \"Diorama test: Xaero icon files\"}}");
 			} catch (java.io.IOException e) {
 				throw new java.io.UncheckedIOException(e);
@@ -4335,11 +3861,7 @@ public class DioramaClientTest implements FabricClientGameTest {
 			}
 			throw new AssertionError("Home is missing");
 		});
-		//? if >=26.2 {
 		context.getInput().lookAt(home);
-		//?} else {
-		/*context.runOnClient(mc -> mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, net.minecraft.world.phys.Vec3.atCenterOf(home)));
-		*///?}
 		context.waitTicks(10);
 		context.takeScreenshot("waypoints-02-in-world");
 		waypointsUnderTheGui(context);
@@ -4481,11 +4003,7 @@ public class DioramaClientTest implements FabricClientGameTest {
 		// Off the row, on the list's empty space. Enter then mustn't reach a button that's gone.
 		clickAtGui(context, row[0], row[1] + 60);
 		context.runOnClient(mc -> {
-			//? if >=1.21.9 {
 			mc.gui.screen().keyPressed(new net.minecraft.client.input.KeyEvent(InputConstants.KEY_RETURN, 0, 0));
-			//?} else {
-			/*mc.gui.screen().keyPressed(InputConstants.KEY_RETURN, 0, 0);
-			*///?}
 		});
 		context.waitTicks(2);
 		boolean disarmed = context.computeOnClient(mc ->
@@ -4586,11 +4104,7 @@ public class DioramaClientTest implements FabricClientGameTest {
 			Waypoint sent = new Waypoint("Mine: east-2_b", 120, 40, -80, "minecraft:the_nether", Waypoint.PALETTE[3]);
 			sent.initials = "mE";
 			String text = WaypointShare.format(sent).orElseThrow(() -> new AssertionError("Couldn't format a short waypoint"));
-			//? if >=1.21.9 {
 			if (text.length() > 256 || !text.codePoints().allMatch(net.minecraft.util.StringUtil::isAllowedChatCharacter)) {
-			//?} else {
-			/*if (text.length() > 256 || !text.chars().allMatch(c -> net.minecraft.util.StringUtil.isAllowedChatCharacter((char) c))) {
-			*///?}
 				throw new AssertionError("Chat would refuse " + text);
 			}
 			WaypointShare.Shared back = WaypointShare.parse("<Alex> " + text).orElseThrow(() -> new AssertionError("Couldn't read back " + text));
@@ -4664,11 +4178,7 @@ public class DioramaClientTest implements FabricClientGameTest {
 		context.runOnClient(mc -> mc.player.connection.sendChat("[name:Witch Hut, x:812, y:64, z:-1290, dim:minecraft:overworld, icon:skull]"));
 		world.getServer().runCommand("say End City: 1200 80 -640 (end, #d24c4c)");
 		context.waitTicks(20);
-		//? if >=1.21.9 {
 		context.setScreen(() -> new net.minecraft.client.gui.screens.ChatScreen("", false));
-		//?} else {
-		/*context.setScreen(() -> new net.minecraft.client.gui.screens.ChatScreen(""));
-		*///?}
 		context.waitTicks(2);
 		context.takeScreenshot("waypoints-07-shared-in-chat");
 		// Xaero's gold is the palette's nearest, #FFC53D; Charted's colour is kept as it is, off the palette.
@@ -4697,22 +4207,14 @@ public class DioramaClientTest implements FabricClientGameTest {
 			if (!teleport.active) {
 				throw new AssertionError("Teleport is off in a world where the player may use /tp");
 			}
-			//? if >=1.21.9 {
 			teleport.onPress(null);
-			//?} else {
-			/*teleport.onPress();
-			*///?}
 		});
 		context.waitFor(mc -> mc.player.distanceToSqr(editedX + 0.5, target.y, target.z + 0.5) < 4, 100);
 
 		// Share it: a name with a colon goes out without upsetting the server.
 		context.setScreen(() -> new WaypointEditScreen(null, target, false));
 		context.waitTicks(2);
-		//? if >=1.21.9 {
 		context.runOnClient(mc -> buttonLabelled(mc.gui.screen(), "Share in chat").onPress(null));
-		//?} else {
-		/*context.runOnClient(mc -> buttonLabelled(mc.gui.screen(), "Share in chat").onPress());
-		*///?}
 		context.waitTicks(20);
 		assertConnected(context, "sharing a name with a colon");
 		context.takeScreenshot("waypoints-09-shared-own");
@@ -4829,11 +4331,7 @@ public class DioramaClientTest implements FabricClientGameTest {
 
 		// Esc closes the menu, not the map.
 		rightClickMap(context, -12, 0);
-		//? if >=1.21.9 {
 		context.runOnClient(mc -> mc.gui.screen().keyPressed(new net.minecraft.client.input.KeyEvent(InputConstants.KEY_ESCAPE, 0, 0)));
-		//?} else {
-		/*context.runOnClient(mc -> mc.gui.screen().keyPressed(InputConstants.KEY_ESCAPE, 0, 0));
-		*///?}
 		context.runOnClient(mc -> {
 			if (!(mc.gui.screen() instanceof MapScreen map) || map.menu() != null) {
 				throw new AssertionError("Esc with the menu open didn't just close the menu");
@@ -4853,11 +4351,7 @@ public class DioramaClientTest implements FabricClientGameTest {
 		}
 
 		// C changes the view under the menu, so it closes the menu.
-		//? if >=1.21.9 {
 		context.runOnClient(mc -> mc.gui.screen().keyPressed(new net.minecraft.client.input.KeyEvent(InputConstants.KEY_C, 0, 0)));
-		//?} else {
-		/*context.runOnClient(mc -> mc.gui.screen().keyPressed(InputConstants.KEY_C, 0, 0));
-		*///?}
 		boolean closedByC = context.computeOnClient(mc -> ((MapScreen) mc.gui.screen()).menu() == null);
 		if (!closedByC) {
 			throw new AssertionError("Switching to caves left the menu open");
@@ -6382,11 +5876,7 @@ public class DioramaClientTest implements FabricClientGameTest {
 	 * malformed share's line has no link, and a line never gets two.
 	 */
 	private static void addFromChat(ClientGameTestContext context, String line, java.util.List<String> expected, @Nullable String colour, String dimension, String picture) {
-		//? if >=1.21.9 {
 		context.setScreen(() -> new net.minecraft.client.gui.screens.ChatScreen("", false));
-		//?} else {
-		/*context.setScreen(() -> new net.minecraft.client.gui.screens.ChatScreen(""));
-		*///?}
 		context.waitTicks(2);
 		context.runOnClient(mc -> {
 			String command = null;
@@ -6408,12 +5898,7 @@ public class DioramaClientTest implements FabricClientGameTest {
 			if (command == null) {
 				throw new AssertionError("The shared line with " + line + " in chat has no [Add] link");
 			}
-			//? if >=1.21.6 {
 			mc.player.connection.sendUnattendedCommand(net.minecraft.commands.Commands.trimOptionalPrefix(command), mc.gui.screen());
-			//?} else {
-			/*// What a chat click ran before 1.21.6.
-			mc.player.connection.sendUnsignedCommand(command.startsWith("/") ? command.substring(1) : command);
-			*///?}
 		});
 		context.waitFor(mc -> mc.gui.screen() instanceof WaypointEditScreen, 100);
 		context.waitTicks(2);
@@ -6443,16 +5928,9 @@ public class DioramaClientTest implements FabricClientGameTest {
 	static @Nullable String linkIn(net.minecraft.network.chat.Component line) {
 		String[] command = new String[1];
 		line.visit((style, text) -> {
-			//? if >=1.21.5 {
 			if (style.getClickEvent() instanceof net.minecraft.network.chat.ClickEvent.RunCommand run) {
 				command[0] = run.command();
 			}
-			//?} else {
-			/*net.minecraft.network.chat.ClickEvent click = style.getClickEvent();
-			if (click != null && click.getAction() == net.minecraft.network.chat.ClickEvent.Action.RUN_COMMAND) {
-				command[0] = click.getValue();
-			}
-			*///?}
 			return java.util.Optional.empty();
 		}, net.minecraft.network.chat.Style.EMPTY);
 		return command[0];
@@ -6668,11 +6146,7 @@ public class DioramaClientTest implements FabricClientGameTest {
 
 	/** Presses a button the way a click does. */
 	static void press(net.minecraft.client.gui.components.Button button) {
-		//? if >=1.21.9 {
 		button.onPress(null);
-		//?} else {
-		/*button.onPress();
-		*///?}
 	}
 
 	/** The label of the waypoint list's import button, or null if it has none. */
@@ -6734,11 +6208,7 @@ public class DioramaClientTest implements FabricClientGameTest {
 	static void setGuiScale(ClientGameTestContext context, int scale) {
 		context.runOnClient(mc -> {
 			mc.options.guiScale().set(scale);
-			//? if >=26.1 {
 			mc.resizeGui();
-			//?} else {
-			/*mc.resizeDisplay();
-			*///?}
 		});
 		context.waitTicks(3);
 	}
@@ -6752,59 +6222,6 @@ public class DioramaClientTest implements FabricClientGameTest {
 		throw new AssertionError("No " + label + " button on " + screen.getClass().getSimpleName());
 	}
 
-	//? if <1.21.6 {
-	/*// Opt-in with DIORAMA_TESTS=broken-fog. A resource pack whose fog shader doesn't compile, the way a
-	// strict graphics driver might reject ours. Before 1.21.6 the game's own shader path clears the
-	// player's resource packs (or crashes) when a shader fails, so the map has to draw without fog and
-	// leave the packs alone, then bring the fog back once a reload fixes the shader.
-	private static void brokenFog(ClientGameTestContext context) {
-		String id = "file/diorama-broken-fog";
-		java.nio.file.Path pack = context.computeOnClient(mc -> mc.getResourcePackDirectory().resolve("diorama-broken-fog"));
-		context.runOnClient(mc -> {
-			try {
-				java.nio.file.Files.createDirectories(pack.resolve("assets/diorama/shaders/core"));
-				int format = net.minecraft.SharedConstants.getCurrentVersion().getPackVersion(net.minecraft.server.packs.PackType.CLIENT_RESOURCES);
-				java.nio.file.Files.writeString(pack.resolve("pack.mcmeta"), "{\"pack\": {\"pack_format\": " + format + ", \"description\": \"Diorama test: a fog shader that doesn't compile\"}}");
-				java.nio.file.Files.writeString(pack.resolve("assets/diorama/shaders/core/fog.fsh"), "#version 150\nvoid main() { this is not glsl }\n");
-			} catch (java.io.IOException e) {
-				throw new java.io.UncheckedIOException(e);
-			}
-			mc.getResourcePackRepository().reload();
-			if (!mc.getResourcePackRepository().addPack(id)) {
-				throw new AssertionError("The broken fog test pack didn't load");
-			}
-			mc.reloadResourcePacks();
-		});
-		context.waitTicks(60);
-		context.setScreen(MapScreen::new);
-		lookAtPlayer(context, 0.75, TileKey.SURFACE);
-		settle(context, 60);
-		context.takeScreenshot("broken-fog-01-no-fog");
-		boolean kept = context.computeOnClient(mc -> mc.getResourcePackRepository().getSelectedIds().contains(id));
-		context.setScreen(() -> null);
-
-		context.runOnClient(mc -> {
-			mc.getResourcePackRepository().removePack(id);
-			mc.reloadResourcePacks();
-		});
-		context.waitTicks(60);
-		context.setScreen(MapScreen::new);
-		lookAtPlayer(context, 0.75, TileKey.SURFACE);
-		settle(context, 60);
-		context.takeScreenshot("broken-fog-02-fog-back");
-		context.setScreen(() -> null);
-		context.runOnClient(mc -> {
-			try (java.util.stream.Stream<java.nio.file.Path> files = java.nio.file.Files.walk(pack)) {
-				files.sorted(java.util.Comparator.reverseOrder()).forEach(path -> path.toFile().delete());
-			} catch (java.io.IOException e) {
-				throw new java.io.UncheckedIOException(e);
-			}
-		});
-		if (!kept) {
-			throw new AssertionError("A fog shader that doesn't compile took the player's resource packs away");
-		}
-	}
-	*///?}
 
 	/**
 	 * The minimap with a screen open. An inventory hides it, so item lists from other mods (JEI) beside
@@ -6824,11 +6241,7 @@ public class DioramaClientTest implements FabricClientGameTest {
 		settle(context, 20);
 		context.takeScreenshot("screens-03-pause");
 		// ...but not chat, which leaves the corners alone.
-		//? if >=1.21.9 {
 		context.setScreen(() -> new net.minecraft.client.gui.screens.ChatScreen("", false));
-		//?} else {
-		/*context.setScreen(() -> new net.minecraft.client.gui.screens.ChatScreen(""));
-		*///?}
 		settle(context, 20);
 		context.takeScreenshot("screens-03-chat");
 		context.setScreen(() -> null);
@@ -6938,13 +6351,7 @@ public class DioramaClientTest implements FabricClientGameTest {
 	}
 
 	private static void toggleDebugScreen(Minecraft mc) {
-		//? if >=1.21.9 {
 		mc.debugEntries.toggleDebugOverlay();
-		//?} else if >=1.21 {
-		/*mc.getDebugOverlay().toggleOverlay();
-		*///?} else {
-		/*mc.options.renderDebug = !mc.options.renderDebug;
-		*///?}
 	}
 
 	private static void overlays(ClientGameTestContext context, TestSingleplayerContext world) {
@@ -7407,46 +6814,26 @@ public class DioramaClientTest implements FabricClientGameTest {
 		Waypoint low = waypointOnScreen(context, "Low", Waypoint.PALETTE[3], 0.5, -8);
 		context.runOnClient(mc -> {
 			for (int i = 1; i <= 3; i++) {
-				//? if >=26.1 {
 				mc.player.sendSystemMessage(net.minecraft.network.chat.Component.literal("Chat line " + i + " over a waypoint"));
-				//?} else {
-				/*mc.player.displayClientMessage(net.minecraft.network.chat.Component.literal("Chat line " + i + " over a waypoint"), false);
-				*///?}
 			}
 		});
 		Waypoint chat = waypointOnScreen(context, "Chat", Waypoint.PALETTE[7], 60, -48);
 		context.takeScreenshot("waypoints-02c-under-hotbar");
-		//? if >=1.21.9 {
 		context.setScreen(() -> new net.minecraft.client.gui.screens.ChatScreen("", false));
-		//?} else {
-		/*context.setScreen(() -> new net.minecraft.client.gui.screens.ChatScreen(""));
-		*///?}
 		context.waitTicks(5);
 		context.takeScreenshot("waypoints-02d-under-chat");
 		context.setScreen(() -> null);
 		// The totem animation, which the frame draws before the HUD before 26.3.
 		Waypoint totem = waypointOnScreen(context, "Totem", Waypoint.PALETTE[1], 0.5, 0.55);
-		//? if >=26.3 {
 		context.runOnClient(mc -> mc.player.displayItemActivation(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.TOTEM_OF_UNDYING)));
-		//?} else {
-		/*context.runOnClient(mc -> mc.gameRenderer.displayItemActivation(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.TOTEM_OF_UNDYING)));
-		*///?}
 		context.waitTicks(8);
 		context.takeScreenshot("waypoints-02e-under-totem");
 		context.waitTicks(40);
 		// F1 hides them with the rest of the HUD.
-		//? if >=26.2 {
 		context.runOnClient(mc -> mc.gui.hud.toggle());
-		//?} else {
-		/*context.runOnClient(mc -> mc.options.hideGui = true);
-		*///?}
 		context.waitTicks(2);
 		context.takeScreenshot("waypoints-02f-hidden-hud");
-		//? if >=26.2 {
 		context.runOnClient(mc -> mc.gui.hud.toggle());
-		//?} else {
-		/*context.runOnClient(mc -> mc.options.hideGui = false);
-		*///?}
 		context.runOnClient(mc -> {
 			WaypointStore.get().remove(low);
 			WaypointStore.get().remove(chat);
@@ -7569,12 +6956,8 @@ public class DioramaClientTest implements FabricClientGameTest {
 			return Set.of("styles");
 		}
 		if (env == null || env.isBlank()) {
-			//? if >=1.21.4 && fabric {
-			return Set.of("tour", "radar", "radar-sneaking", "radar-categories", "go-to-coordinates", "face-waypoint", "teleport-off", "xaero-icons", "model-faces", "cem-faces", "waypoints", "waypoint-sort", "waypoint-search", "folder-list", "folder-editor", "folder-many", "waypoint-select", "icons", "portal-pins", "portal-roof", "portal-unlit", "portals-world", "waypoint-visibility", "xaero-import", "unnumbered-states", "failing-model", "failing-shape", "vanilla-table", "fog-of-war", "fog-mask", "fog-hud-layers", "settings", "overlays", "screens", "enlarge", "minimap-position", "boss-bars", "minimap-frames", "game-time", "day-night", "day-night-toggle", "light-flicker", "map-mouse-keys", "image-export", "tile-filter", "saved-chunks", "biome-edge", "facing", "packed-chunks", "redraw", "spectate", "dimensions", "saved-map", "recreated-world", "tall-world", "sub-maps", "backups", "map-dimensions", "multiplayer", "server-addresses", "share-settings", "shared-map", "unsent-chunks", "game-time-server", "spectate-server", "server-id", "tracked-players", "realms");
-			//?} else {
-			/*// On NeoForge and before 1.21.4 the tests run on src/gameshim, which can't start a dedicated server.
+			// On NeoForge and before 1.21.4 the tests run on src/gameshim, which can't start a dedicated server.
 			return Set.of("tour", "radar", "radar-sneaking", "radar-categories", "go-to-coordinates", "face-waypoint", "teleport-off", "xaero-icons", "model-faces", "cem-faces", "waypoints", "waypoint-sort", "waypoint-search", "folder-list", "folder-editor", "folder-many", "waypoint-select", "icons", "portal-pins", "portal-roof", "portal-unlit", "portals-world", "waypoint-visibility", "xaero-import", "unnumbered-states", "failing-model", "failing-shape", "vanilla-table", "fog-of-war", "fog-mask", "fog-hud-layers", "settings", "overlays", "screens", "enlarge", "minimap-position", "boss-bars", "minimap-frames", "game-time", "day-night", "day-night-toggle", "light-flicker", "map-mouse-keys", "image-export", "tile-filter", "saved-chunks", "biome-edge", "facing", "packed-chunks", "redraw", "spectate", "dimensions", "saved-map", "recreated-world", "tall-world", "sub-maps", "backups", "map-dimensions");
-			*///?}
 		}
 		return Set.of(env.split(","));
 	}

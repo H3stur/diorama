@@ -65,8 +65,7 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>Only the region files' headers are read directly, to list the chunks and when each was last
  * saved. The rest parses the save's chunk format, which has stayed the same from 1.18 on, with the
- * game's own codecs, rather than the game's chunk loader: that one builds a whole chunk and, before
- * 1.21.2, starts on its light and points of interest as it goes.
+ * game's own codecs, rather than the game's chunk loader, which builds a whole chunk.
  *
  * <p>All reads block, so call them off the render thread, and from one thread at a time.
  */
@@ -364,11 +363,7 @@ public final class SavedChunks implements ChunkSave {
 		if (server == null || Minecraft.getInstance().isPaused()) {
 			return false;
 		}
-		//? if >=1.21 {
 		return server.getAverageTickTimeNanos() > SERVER_BEHIND_NANOS;
-		//?} else {
-		/*return server.getAverageTickTime() * 1_000_000 > SERVER_BEHIND_NANOS;
-		*///?}
 	}
 
 	private @Nullable SavedChunk load(int chunkX, int chunkZ) {

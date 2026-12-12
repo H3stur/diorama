@@ -9,13 +9,7 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-//? if fabric {
-import net.fabricmc.loader.api.FabricLoader;
-//?} else if neoforge {
-/*import net.neoforged.fml.ModList;
-*///?} else {
-/*import net.minecraftforge.fml.ModList;
-*///?}
+import net.neoforged.fml.ModList;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.ClickEvent;
@@ -123,11 +117,7 @@ public final class WaypointShare {
 		Minecraft mc = Minecraft.getInstance();
 		Optional<String> text = format(waypoint);
 		if (text.isEmpty()) {
-			//? if >=26.1 {
 			mc.gui.hud.getChat().addClientSystemMessage(Component.translatable("diorama.share.too_long"));
-			//?} else {
-			/*mc.gui.getChat().addMessage(Component.translatable("diorama.share.too_long"));
-			*///?}
 			return false;
 		}
 		if (mc.player != null) {
@@ -403,23 +393,14 @@ public final class WaypointShare {
 		static final boolean YES = modLoaded("xaerominimap") || modLoaded("xaerominimapfair") || modLoaded("xaerobetterpvp") || modLoaded("xaerobetterpvpfair");
 
 		private static boolean modLoaded(String mod) {
-			//? if fabric {
-			return FabricLoader.getInstance().isModLoaded(mod);
-			//?} else {
-			/*return ModList.get().isLoaded(mod);
-			*///?}
+			return ModList.get().isLoaded(mod);
 		}
 	}
 
 	/** Whether part of the line runs the "Add" link's command when clicked. */
 	private static boolean hasAddLink(Component message) {
 		return message.visit((style, text) -> {
-			//? if >=1.21.5 {
 			String command = style.getClickEvent() instanceof ClickEvent.RunCommand run ? run.command() : null;
-			//?} else {
-			/*ClickEvent click = style.getClickEvent();
-			String command = click != null && click.getAction() == ClickEvent.Action.RUN_COMMAND ? click.getValue() : null;
-			*///?}
 			return command != null && command.startsWith(ADD_COMMAND) ? Optional.of(true) : Optional.empty();
 		}, Style.EMPTY).isPresent();
 	}

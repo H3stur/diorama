@@ -41,10 +41,6 @@ public final class RadarCommand {
 
 	private static void say(Component message) {
 		Minecraft mc = Minecraft.getInstance();
-		//? if >=26.1 {
 		mc.gui.hud.getChat().addClientSystemMessage(message);
-		//?} else {
-		/*mc.gui.getChat().addMessage(message);
-		*///?}
 	}
 }

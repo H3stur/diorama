@@ -167,13 +167,8 @@ final class RealServer implements AutoCloseable {
 	static void joinAt(ClientGameTestContext context, String host, int port) {
 		ServerAddress address = new ServerAddress(host, port);
 		context.runOnClient(mc -> {
-			//? if >=1.21 {
 			ServerData data = new ServerData("Real server", address.getHost() + ":" + address.getPort(), ServerData.Type.OTHER);
 			ConnectScreen.startConnecting(new TitleScreen(), mc, address, data, false, null);
-			//?} else {
-			/*ServerData data = new ServerData("Real server", address.getHost() + ":" + address.getPort(), false);
-			ConnectScreen.startConnecting(new TitleScreen(), mc, address, data, false);
-			*///?}
 		});
 		context.waitFor(mc -> mc.level != null && mc.player != null && mc.gui.screen() == null, 6000);
 	}
@@ -181,13 +176,8 @@ final class RealServer implements AutoCloseable {
 	/** Leaves the server for the title screen. */
 	static void leave(ClientGameTestContext context) {
 		context.runOnClient(mc -> {
-			//? if >=1.21.6 {
 			mc.level.disconnect(Component.literal("Leaving the real server"));
 			mc.disconnect(new GenericMessageScreen(Component.literal("Leaving the real server")), false);
-			//?} else {
-			/*mc.level.disconnect();
-			mc.disconnect(new GenericMessageScreen(Component.literal("Leaving the real server")));
-			*///?}
 		});
 		context.waitFor(mc -> mc.level == null, 1200);
 		context.setScreen(TitleScreen::new);

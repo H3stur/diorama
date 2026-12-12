@@ -7,11 +7,7 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.Optional;
 import java.util.UUID;
-//? if fabric {
-import net.fabricmc.loader.api.FabricLoader;
-//?} else {
-/*import net.neoforged.fml.ModList;
-*///?}
+import net.neoforged.fml.ModList;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
 import org.jspecify.annotations.Nullable;
@@ -67,11 +63,7 @@ public final class FtbChunks {
 	}
 
 	public static boolean installed() {
-		//? if fabric {
-		return FabricLoader.getInstance().isModLoaded("ftbchunks");
-		//?} else {
-		/*return ModList.get().isLoaded("ftbchunks");
-		*///?}
+		return ModList.get().isLoaded("ftbchunks");
 	}
 
 	/** Whether claims can be read: FTB Chunks is installed and everything was found. */

@@ -5,11 +5,7 @@ import java.lang.reflect.Method;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.TreeMap;
-//? if fabric {
-import net.fabricmc.loader.api.FabricLoader;
-//?} else {
-/*import net.neoforged.fml.ModList;
-*///?}
+import net.neoforged.fml.ModList;
 import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -67,11 +63,7 @@ public final class Copycats {
 	}
 
 	private static boolean installed() {
-		//? if fabric {
-		return FabricLoader.getInstance().isModLoaded("create");
-		//?} else {
-		/*return ModList.get().isLoaded("create");
-		*///?}
+		return ModList.get().isLoaded("create");
 	}
 
 	/** Whether {@code entity} is a copycat whose material the map reads. Client thread. */

@@ -145,7 +145,7 @@ public final class ServerApi {
 
 	/**
 	 * Left the server, or a proxy moved the player to another: everything a plugin sent is
-	 * forgotten. Fabric can say the connection closed on the network thread, while the client
+	 * forgotten. The loader can say the connection closed on the network thread, while the client
 	 * thread draws the markers' layers and times them out, so that's left to the client thread.
 	 */
 	public static void clear() {

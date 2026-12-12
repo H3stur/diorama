@@ -23,9 +23,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
-//? if >=1.21.2 {
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
-//?}
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
@@ -146,12 +144,7 @@ public final class MobFaces {
 	private static final Piece VILLAGER_HAT = new Piece(40, 8, 8, 10, 0, 0);
 	/** Villager-style noses stick out from the lower middle of a 10-pixel-tall face. */
 	private static final Piece VILLAGER_NOSE = new Piece(26, 2, 2, 3, 3, 7);
-	//? if >=1.21.5 {
 	private static final Face COW = new Face(64, 64, 6, 6, 8, 8, null, new Piece(2, 34, 6, 3, 1, 5));
-	//?} else {
-	/*// The cow model before 1.21.5: head box at texOffs(0, 0), 8 x 8 x 6, no muzzle, in a 64 x 32 texture.
-	private static final Face COW = new Face(64, 32, 6, 6, 8, 8);
-	*///?}
 	/** Cold cows keep their muzzle elsewhere in the texture: their model moves its texture origin. */
 	private static final Face COLD_COW = new Face(64, 64, 6, 6, 8, 8, null, new Piece(10, 34, 6, 3, 1, 5));
 
@@ -165,12 +158,7 @@ public final class MobFaces {
 			new Face(64, 64, 8, 8, 8, 10, VILLAGER_HAT, VILLAGER_NOSE),
 			new Face(64, 64, 7, 7, 8, 8, new Piece(7, 38, 8, 8, 0, 0), null)));
 		Face skeleton = new Face(64, 32, 8, 8, 8, 8, HUMANOID_HAT, null);
-		//? if >=1.21 {
 		for (EntityType<?> type : new EntityType<?>[] {EntityTypes.SKELETON, EntityTypes.STRAY, EntityTypes.WITHER_SKELETON, EntityTypes.BOGGED}) {
-		//?} else {
-		/*// The bogged came in 1.21.
-		for (EntityType<?> type : new EntityType<?>[] {EntityTypes.SKELETON, EntityTypes.STRAY, EntityTypes.WITHER_SKELETON}) {
-		*///?}
 			FACES.put(type, new Faces(skeleton, null));
 		}
 		FACES.put(EntityTypes.CREEPER, new Faces(new Face(64, 32, 8, 8, 8, 8), null));
@@ -204,34 +192,19 @@ public final class MobFaces {
 		FACES.put(EntityTypes.COW, cow);
 		FACES.put(EntityTypes.MOOSHROOM, cow);
 		// The pig's snout covers the middle of its face, rows 4 to 7 of 8.
-		//? if >=1.21.5 {
 		FACES.put(EntityTypes.PIG, new Faces(new Face(64, 64, 8, 8, 8, 8, null, new Piece(17, 17, 4, 3, 2, 4)), new Face(32, 32, 6, 21, 7, 6)));
-		//?} else {
-		/*// The pig model before 1.21.5: the same head and snout boxes in a 64 x 32 texture.
-		FACES.put(EntityTypes.PIG, new Faces(new Face(64, 32, 8, 8, 8, 8, null, new Piece(17, 17, 4, 3, 2, 4)), null));
-		*///?}
 		FACES.put(EntityTypes.SHEEP, new Faces(new Face(64, 32, 8, 8, 6, 6), new Face(64, 32, 5, 5, 5, 5)));
 		// The chicken's beak is across rows 2 to 4 of its 6-pixel-tall face.
 		FACES.put(EntityTypes.CHICKEN, new Faces(new Face(64, 32, 3, 3, 4, 6, null, new Piece(16, 2, 4, 2, 0, 2)), new Face(16, 16, 4, 4, 4, 4)));
 		FACES.put(EntityTypes.WOLF, new Faces(new Face(64, 32, 4, 4, 6, 6), new Face(32, 32, 5, 17, 6, 5)));
 		FACES.put(EntityTypes.CAT, new Faces(new Face(64, 32, 5, 5, 5, 4), new Face(32, 32, 4, 4, 5, 4)));
 		FACES.put(EntityTypes.FOX, new Faces(new Face(48, 32, 7, 11, 8, 6, null, new Piece(9, 21, 4, 2, 2, 4)), new Face(32, 32, 5, 5, 6, 5)));
-		//? if >=26.1 {
 		FACES.put(EntityTypes.RABBIT, new Faces(new Face(64, 64, 5, 21, 5, 5), new Face(32, 32, 4, 4, 5, 4)));
-		//?} else {
-		/*// The rabbit model before 26.1: head box at texOffs(32, 0), 5 x 4 x 5, in a 64 x 32 texture.
-		FACES.put(EntityType.RABBIT, new Faces(new Face(64, 32, 37, 5, 5, 4), null));
-		*///?}
 		FACES.put(EntityTypes.POLAR_BEAR, new Faces(new Face(128, 64, 7, 7, 7, 7), new Face(64, 64, 4, 4, 6, 5)));
 		FACES.put(EntityTypes.PANDA, new Faces(new Face(64, 64, 9, 15, 13, 10, null, new Piece(47, 18, 7, 5, 3, 5)), new Face(64, 64, 5, 5, 7, 6)));
 		FACES.put(EntityTypes.ALLAY, new Faces(new Face(32, 32, 5, 5, 5, 5), null));
-		// The breeze came in 1.21.
-		//? if >=1.21 {
 		FACES.put(EntityTypes.BREEZE, new Faces(new Face(32, 32, 8, 8, 8, 8), null));
-		//?}
-		//? if >=1.21.2 {
 		FACES.put(EntityTypes.CREAKING, new Faces(new Face(64, 64, 6, 6, 6, 10), null));
-		//?}
 		FACES.put(EntityTypes.DOLPHIN, new Faces(new Face(64, 64, 6, 6, 8, 7), new Face(64, 64, 4, 4, 6, 5)));
 		FACES.put(EntityTypes.BEE, new Faces(new Face(64, 64, 10, 10, 7, 7), new Face(32, 32, 5, 5, 4, 4)));
 		FACES.put(EntityTypes.AXOLOTL, new Faces(new Face(64, 64, 5, 6, 8, 5), new Face(32, 32, 4, 12, 6, 3)));
@@ -286,13 +259,7 @@ public final class MobFaces {
 		if (faces == null || modelOnly || !looked(entity).vanillaUvs()) {
 			return fromModels ? looked(entity).modelFace() : null;
 		}
-		//? if >=26.1 {
 		Face face = entity instanceof LivingEntity living && living.isBaby() ? faces.baby() : faces.adult();
-		//?} else {
-		/*// Before 26.1 a baby is its adult model scaled down, drawn with the adult texture, so it
-		// has the adult's face.
-		Face face = faces.adult();
-		*///?}
 		return face == COW && coldCow(entity) ? COLD_COW : face;
 	}
 
@@ -507,12 +474,9 @@ public final class MobFaces {
 		if (direct != null) {
 			return direct;
 		}
-		// Fabric groups bundled mod packs under "fabric" and Forge under "mod_resources", while
-		// individual resources can report the mod's own ID.
-		Integer grouped = order.get("fabric");
-		if (grouped == null) {
-			grouped = order.get("mod_resources");
-		}
+		// NeoForge groups bundled mod packs under "mod_resources", while individual resources can
+		// report the mod's own ID.
+		Integer grouped = order.get("mod_resources");
 		return grouped != null && !packId.startsWith("file/") ? grouped : Integer.MAX_VALUE;
 	}
 
@@ -583,12 +547,7 @@ public final class MobFaces {
 		if (!(entity instanceof net.minecraft.world.entity.animal.fish.TropicalFish fish)) {
 			return color;
 		}
-		//? if >=1.21 {
 		int tint = fish.getBaseColor().getTextureDiffuseColor();
-		//?} else {
-		/*float[] rgb = fish.getBaseColor().getTextureDiffuseColors();
-		int tint = Math.round(rgb[0] * 255) << 16 | Math.round(rgb[1] * 255) << 8 | Math.round(rgb[2] * 255);
-		*///?}
 		int r = (color >> 16 & 0xFF) * (tint >> 16 & 0xFF) / 255;
 		int g = (color >> 8 & 0xFF) * (tint >> 8 & 0xFF) / 255;
 		int b = (color & 0xFF) * (tint & 0xFF) / 255;
@@ -597,13 +556,8 @@ public final class MobFaces {
 
 	/** Cold cows use a different model, with the muzzle elsewhere in the texture. */
 	private static boolean coldCow(Entity entity) {
-		//? if >=1.21.5 {
 		return entity instanceof net.minecraft.world.entity.animal.cow.Cow cow
 			&& cow.getVariant().value().modelAndTexture().model() == net.minecraft.world.entity.animal.cow.CowVariant.ModelType.COLD;
-		//?} else {
-		/*// Cow variants came in 1.21.5.
-		return false;
-		*///?}
 	}
 
 	/**
@@ -626,7 +580,6 @@ public final class MobFaces {
 		return looked;
 	}
 
-	//? if >=1.21.2 {
 	/** AgeableMobRenderer's adult and baby models, or null if they can't be read. */
 	private static java.lang.reflect.@Nullable Field @Nullable [] ageableModels;
 	private static boolean ageableModelsLooked;
@@ -666,7 +619,6 @@ public final class MobFaces {
 			return null;
 		}
 	}
-	//?}
 
 	/** Each renderer class's own model fields, beyond the one every living-entity renderer has. */
 	private static final Map<Class<?>, List<java.lang.reflect.Field>> MODEL_FIELDS = new java.util.concurrent.ConcurrentHashMap<>();
@@ -683,12 +635,10 @@ public final class MobFaces {
 		if (fish != null) {
 			return ModelFaces.of(fish, state, useEmfVanilla);
 		}
-		//? if >=1.21.2 {
 		if (renderer instanceof net.minecraft.client.renderer.entity.AgeableMobRenderer) {
 			Model model = ageableModel(renderer, baby);
 			return model == null ? null : ModelFaces.of(model, state, useEmfVanilla);
 		}
-		//?}
 		Model current = renderer.getModel();
 		List<Model> models = new java.util.ArrayList<>(List.of(current));
 		List<Boolean> forBabies = new java.util.ArrayList<>(List.of(babyName(current.getClass().getSimpleName())));
@@ -754,11 +704,7 @@ public final class MobFaces {
 			};
 		}
 		if (renderer instanceof dev.diorama.mixin.TropicalFishRendererAccessor tropical && entity instanceof net.minecraft.world.entity.animal.fish.TropicalFish fish) {
-			//? if >=1.21.5 {
 			net.minecraft.world.entity.animal.fish.TropicalFish.Base shape = fish.getPattern().base();
-			//?} else {
-			/*net.minecraft.world.entity.animal.fish.TropicalFish.Base shape = fish.getVariant().base();
-			*///?}
 			return shape == net.minecraft.world.entity.animal.fish.TropicalFish.Base.SMALL ? tropical.diorama$small() : tropical.diorama$large();
 		}
 		return null;
@@ -881,11 +827,7 @@ public final class MobFaces {
 					default -> "minecraft:puffer_fish_big";
 				});
 			} else if (entity instanceof net.minecraft.world.entity.animal.fish.TropicalFish fish) {
-				//? if >=1.21.5 {
 				net.minecraft.world.entity.animal.fish.TropicalFish.Base shape = fish.getPattern().base();
-				//?} else {
-				/*net.minecraft.world.entity.animal.fish.TropicalFish.Base shape = fish.getVariant().base();
-				*///?}
 				addRule(out, shape == net.minecraft.world.entity.animal.fish.TropicalFish.Base.SMALL
 					? "minecraft:tropical_fish_a"
 					: "minecraft:tropical_fish_b");
@@ -918,12 +860,8 @@ public final class MobFaces {
 				int[] abgr = new int[edge * edge];
 				for (int y = 0; y < height; y++) {
 					for (int x = 0; x < width; x++) {
-						//? if >=1.21.2 {
 						int argb = image.getPixel(x, y);
 						abgr[y * edge + x] = (argb & 0xFF00FF00) | (argb >> 16 & 0xFF) | (argb & 0xFF) << 16;
-						//?} else {
-						/*abgr[y * edge + x] = image.getPixelRGBA(x, y);
-						*///?}
 					}
 				}
 				MapTexture mapTexture = MapTexture.create("diorama mob face " + location, edge, 1);
@@ -945,7 +883,6 @@ public final class MobFaces {
 
 	@SuppressWarnings({"unchecked", "rawtypes"})
 	private static Looked lookUp(Entity entity, int age, boolean baby) {
-		//? if >=1.21.2 {
 		// Only living-entity renderers say which texture they use; others, such as GeckoLib's, don't.
 		EntityRenderer<?, ?> renderer = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(entity);
 		if (!(renderer instanceof LivingEntityRenderer living)) {
@@ -959,18 +896,5 @@ public final class MobFaces {
 		} catch (RuntimeException e) {
 			return new Looked(null, null, null, true, age, baby);
 		}
-		//?} else {
-		/*// Renderers had no render state yet, and every one, GeckoLib's too, said which texture it
-		// draws an entity with. Only living-entity renderers have a model to read a face off.
-		EntityRenderer<?> renderer = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(entity);
-		try {
-			Identifier texture = ((EntityRenderer) renderer).getTextureLocation(entity);
-			TextureFallback fallback = resolveFallback(entity, texture, baby);
-			Face face = renderer instanceof LivingEntityRenderer living ? modelFace(living, entity, baby, null, fallback.vanillaUvs()) : null;
-			return new Looked(texture, fallback.fallback(), face, fallback.vanillaUvs(), age, baby);
-		} catch (RuntimeException e) {
-			return new Looked(null, null, null, true, age, baby);
-		}
-		*///?}
 	}
 }

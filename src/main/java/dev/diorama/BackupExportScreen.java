@@ -199,13 +199,8 @@ public final class BackupExportScreen extends Screen {
 		}
 	}
 
-	// The mouse wheel had only the one axis on 1.20.1.
 	@Override
-	//? if >=1.21 {
 	public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
-	//?} else {
-	/*public boolean mouseScrolled(double x, double y, double scrollY) {
-	*///?}
 		this.scrollTo(this.scroll - (int) Math.signum(scrollY));
 		return true;
 	}
@@ -221,25 +216,14 @@ public final class BackupExportScreen extends Screen {
 	}
 
 	private Checkbox checkbox(Component full, boolean selected, int maxWidth, int x, int y, Consumer<Boolean> changed) {
-		// One line within the column on every version: 1.20.1's checkbox draws its whole label.
+		// One line within the column.
 		String text = full.getString();
 		Component label = full;
 		if (24 + this.font.width(text) > maxWidth) {
 			String ellipsis = CommonComponents.ELLIPSIS.getString();
 			label = Component.literal(this.font.plainSubstrByWidth(text, Math.max(0, maxWidth - 24 - this.font.width(ellipsis))) + ellipsis);
 		}
-		//? if >=1.21 {
 		Checkbox box = Checkbox.builder(label, this.font).selected(selected).maxWidth(maxWidth).onValueChange((b, value) -> changed.accept(value)).build();
-		//?} else {
-		/*// 1.20.1's checkbox has no builder and tells no one it changed.
-		Checkbox box = new Checkbox(0, 0, Math.min(24 + this.font.width(label), maxWidth), 20, label, selected) {
-			@Override
-			public void onPress() {
-				super.onPress();
-				changed.accept(this.selected());
-			}
-		};
-		*///?}
 		box.setPosition(x, y);
 		return box;
 	}
@@ -287,11 +271,7 @@ public final class BackupExportScreen extends Screen {
 			}
 			Component shown = message;
 			mc.execute(() -> {
-				//? if >=26.1 {
 				mc.gui.hud.getChat().addClientSystemMessage(shown);
-				//?} else {
-				/*mc.gui.getChat().addMessage(shown);
-				*///?}
 				if (mc.gui.screen() == this) {
 					this.onClose();
 				}
@@ -306,9 +286,6 @@ public final class BackupExportScreen extends Screen {
 
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-		//? if <1.21 {
-		/*this.renderBackground(graphics);
-		*///?}
 		super.extractRenderState(graphics, mouseX, mouseY, a);
 		int left = this.left();
 		graphics.centeredText(this.font, this.title, this.width / 2, 8, 0xFFFFFFFF);

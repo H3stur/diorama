@@ -322,11 +322,7 @@ final class AddonWaypointsTest {
 		boolean onMap = context.computeOnClient(mc -> ((MapScreen) mc.gui.screen()).pins().stream().anyMatch(pin -> pin.waypoint().id.equals(fromAddon)));
 		context.setScreen(() -> null);
 		BlockPos pin = new BlockPos(hx, hy, hz);
-		//? if >=26.2 {
 		context.getInput().lookAt(pin);
-		//?} else {
-		/*context.runOnClient(mc -> mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, net.minecraft.world.phys.Vec3.atCenterOf(pin)));
-		*///?}
 		context.waitTicks(10);
 		BufferedImage shot = read(context.takeScreenshot("addon-api-12-world"));
 		boolean inWorld = has(shot.getSubimage(0, 0, shot.getWidth() * 3 / 4, shot.getHeight()), PIN);
@@ -1721,78 +1717,6 @@ final class AddonWaypointsTest {
 		Diorama.LOGGER.info("addon-api waypoints: the world opened again as {}", again);
 	}
 
-	//? if >=1.21.6 && fabric {
-	private static boolean syncTicking;
-	private static boolean syncHooked;
-
-	/**
-	 * Bytes the minimap's and the world waypoints' drawing allocate a frame with three waypoints in
-	 * view, the world paused: with the test addon's polling sync ticking from the client tick, then
-	 * without it, then with it again, so the order they're measured in shows apart from the sync.
-	 */
-	static void frames(ClientGameTestContext context, TestSingleplayerContext world) {
-		world.getServer().runCommand("time set noon");
-		context.setScreen(() -> null);
-		BlockPos at = context.computeOnClient(mc -> mc.player.blockPosition());
-		List<Waypoint> pins = context.computeOnClient(mc -> {
-			List<Waypoint> made = new ArrayList<>();
-			for (int i = 0; i < 3; i++) {
-				int x = at.getX() - 6 + i * 6;
-				int z = at.getZ() - 18;
-				Waypoint pin = new Waypoint("Frame " + i, x, mc.level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z), z, "minecraft:overworld", Waypoint.PALETTE[i]);
-				WaypointStore.get().add(pin);
-				made.add(pin);
-			}
-			if (!syncHooked) {
-				syncHooked = true;
-				net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(client -> {
-					if (syncTicking) {
-						TestAddon.sync().tick();
-					}
-				});
-			}
-			syncTicking = true;
-			return made;
-		});
-		BlockPos middle = new BlockPos(pins.get(1).x, pins.get(1).y, pins.get(1).z);
-		//? if >=26.2 {
-		context.getInput().lookAt(middle);
-		//?} else {
-		/*context.runOnClient(mc -> mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, net.minecraft.world.phys.Vec3.atCenterOf(middle)));
-		*///?}
-		try {
-			context.runOnClient(mc -> {
-				AllocProbe.MINIMAP.attach();
-				AllocProbe.WAYPOINTS.attach();
-			});
-			DioramaClientTest.settle(context, 20);
-			context.takeScreenshot("addon-api-14-frames");
-			try (WorldPause paused = WorldPause.pause(context)) {
-				AllocProbe.MINIMAP.count(context, "warm-up", 150);
-				AllocProbe.WAYPOINTS.count(context, "warm-up", 150);
-				int passes = context.computeOnClient(mc -> TestAddon.sync().passes());
-				long minimapPolling = AllocProbe.MINIMAP.count(context, "polling sync ticking", 200);
-				long waypointsPolling = AllocProbe.WAYPOINTS.count(context, "polling sync ticking", 200);
-				int passesWhile = context.computeOnClient(mc -> TestAddon.sync().passes()) - passes;
-				context.runOnClient(mc -> syncTicking = false);
-				long minimapNone = AllocProbe.MINIMAP.count(context, "no addon polling", 200);
-				long waypointsNone = AllocProbe.WAYPOINTS.count(context, "no addon polling", 200);
-				context.runOnClient(mc -> syncTicking = true);
-				long minimapAgain = AllocProbe.MINIMAP.count(context, "polling again", 200);
-				long waypointsAgain = AllocProbe.WAYPOINTS.count(context, "polling again", 200);
-				Diorama.LOGGER.info("addon-api alloc: medians a frame: minimap {} polling, {} not, {} polling again; world waypoints {} polling, {} not, {} polling again; sync passes while idle {}",
-					minimapPolling, minimapNone, minimapAgain, waypointsPolling, waypointsNone, waypointsAgain, passesWhile);
-			}
-		} finally {
-			// Whatever happened above: the sync stops ticking and the pins go, for whatever runs after.
-			context.runOnClient(mc -> {
-				syncTicking = false;
-				pins.forEach(WaypointStore.get()::remove);
-				TestAddon.sync().tick();
-			});
-		}
-	}
-	//?}
 
 	/**
 	 * Bytes and time of reading and editing with 1,000 waypoints, logged: world(), all(), get() and

@@ -44,11 +44,9 @@ final class ViewScreen extends Screen {
 		this.draws.addAll(draws);
 	}
 
-	//? if >=1.21 {
 	@Override
 	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
 	}
-	//?}
 
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {

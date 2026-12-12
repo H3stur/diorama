@@ -132,13 +132,11 @@ final class CemMobFacesTest {
 						throw new AssertionError("Face layout changed under FreshAnimations for " + mob + ": expected " + expected + ", got " + actual);
 					}
 				}
-				//? if >=1.21.2 {
 				String faHornless = describeAt(context, "goat", hornlessX, hornlessZ);
 				if (vanillaHornless == null || !vanillaHornless.equals(faHornless) || faHornless.equals(faFaces.get("goat"))) {
 					throw new AssertionError("Hornless goat visibility lost under EMF+FreshAnimations: vanilla=" + vanillaHornless
 						+ ", fa=" + faHornless + ", horned=" + faFaces.get("goat"));
 				}
-				//?}
 				context.setScreen(MapScreen::new);
 				context.getInput().setCursorPos(0, 0);
 				lookAtGrid(context, x, y, z - 1.5, 13.0);
@@ -334,16 +332,8 @@ final class CemMobFacesTest {
 
 	private static void writePackMcmeta(Path pack, String description) throws IOException {
 		Files.createDirectories(pack);
-		//? if >=1.21.9 {
 		int format = net.minecraft.SharedConstants.getCurrentVersion().packVersion(net.minecraft.server.packs.PackType.CLIENT_RESOURCES).major();
 		String formats = "\"pack_format\": " + format + ", \"min_format\": " + format + ", \"max_format\": " + format;
-		//?} else if >=1.21.6 {
-		/*int format = net.minecraft.SharedConstants.getCurrentVersion().packVersion(net.minecraft.server.packs.PackType.CLIENT_RESOURCES);
-		String formats = "\"pack_format\": " + format;
-		*///?} else {
-		/*int format = net.minecraft.SharedConstants.getCurrentVersion().getPackVersion(net.minecraft.server.packs.PackType.CLIENT_RESOURCES);
-		String formats = "\"pack_format\": " + format;
-		*///?}
 		Files.writeString(pack.resolve("pack.mcmeta"), "{\"pack\": {" + formats + ", \"description\": \"" + description + "\"}}");
 	}
 
@@ -367,12 +357,7 @@ final class CemMobFacesTest {
 	}
 
 	private static void fill(NativeImage img, int x, int y, int w, int h, int argb) {
-		//? if >=1.21.2 {
 		img.fillRect(x, y, w, h, argb);
-		//?} else {
-		/*int abgr = (argb & 0xFF00FF00) | (argb >> 16 & 0xFF) | (argb & 0xFF) << 16;
-		img.fillRect(x, y, w, h, abgr);
-		*///?}
 	}
 
 	private static void deleteTree(Path root) {
@@ -434,16 +419,7 @@ final class CemMobFacesTest {
 				}
 				EntityRenderer r = mc.getEntityRenderDispatcher().getRenderer(e);
 				if (r instanceof LivingEntityRenderer living) {
-					//? if >=1.21.2 {
 					return living.getModel().root().getClass().getName();
-					//?} else {
-					/*try {
-						Object emfRoot = living.getModel().getClass().getMethod("emf$getEMFRootModel").invoke(living.getModel());
-						return emfRoot != null ? emfRoot.getClass().getName() : living.getModel().getClass().getName();
-					} catch (ReflectiveOperationException | RuntimeException ex) {
-						return living.getModel().getClass().getName();
-					}
-					*///?}
 				}
 			}
 			return "missing";
@@ -480,11 +456,7 @@ final class CemMobFacesTest {
 					String rootClass = "none";
 					EntityRenderer r = mc.getEntityRenderDispatcher().getRenderer(e);
 					if (r instanceof LivingEntityRenderer living) {
-						//? if >=1.21.2 {
 						rootClass = living.getModel().root().getClass().getName();
-						//?} else {
-						/*rootClass = living.getModel().getClass().getName();
-						*///?}
 					}
 					Diorama.LOGGER.info("CEM-CHECK [{}] {} | source={} | face={} | modelFace={} | root={}",
 						stage, name, MobFaces.textureSource(e), MobFaces.describe(e), MobFaces.describeFromModel(e), rootClass);

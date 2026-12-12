@@ -147,7 +147,6 @@ public final class XaeroRadarIcons {
 	 * {@code "normal_sprite ..."}; null for Diorama's own face.
 	 */
 	public static @Nullable String describe(Entity entity) {
-		// Not a pattern switch: the 1.20.1 jar is built for Java 17.
 		Icon icon = of(entity);
 		if (icon instanceof Basic basic) {
 			return basic.name().toLowerCase(java.util.Locale.ROOT);
@@ -370,13 +369,7 @@ public final class XaeroRadarIcons {
 			int y1 = -1;
 			for (int y = 0; y < height; y++) {
 				for (int x = 0; x < width; x++) {
-					//? if >=1.21.2 {
 					int argb = image.getPixel(x, y);
-					//?} else {
-					/*// Only the ABGR getter existed; swap red and blue.
-					int abgr = image.getPixelRGBA(x, y);
-					int argb = (abgr & 0xFF00FF00) | (abgr >> 16 & 0xFF) | (abgr & 0xFF) << 16;
-					*///?}
 					all[(flipped ? height - 1 - y : y) * width + x] = argb;
 					if (argb >>> 24 >= SOLID) {
 						int row = flipped ? height - 1 - y : y;

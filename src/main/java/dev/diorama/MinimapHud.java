@@ -22,10 +22,8 @@ import dev.diorama.waypoint.WaypointStore;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
-//? if >=1.21 {
+import dev.diorama.compat.HudElement;
 import net.minecraft.client.DeltaTracker;
-//?}
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -94,12 +92,8 @@ public final class MinimapHud implements HudElement {
 	private long holdStart = -1;
 
 	@Override
-	//? if >=1.21 {
 	public void extractRenderState(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
 		float partialTick = deltaTracker.getGameTimeDeltaPartialTick(true);
-	//?} else {
-	/*public void extractRenderState(GuiGraphicsExtractor graphics, float partialTick) {
-	*///?}
 		Minecraft mc = Minecraft.getInstance();
 		Settings settings = Settings.get();
 		Screen screen = mc.gui.screen();
@@ -112,11 +106,7 @@ public final class MinimapHud implements HudElement {
 		shown = null;
 		// The position screen shows it over the world, even switched off, to be put in place.
 		boolean placing = screen instanceof MinimapPositionScreen;
-		//? if >=26.2 {
 		if (!placing && (!settings.minimap || mc.gui.hud.isHidden()
-		//?} else {
-		/*if (!placing && (!settings.minimap || mc.options.hideGui
-		*///?}
 			|| screen != null && !(screen instanceof ChatScreen) || Cobblemon.inBattle()
 			|| debugScreenOpen(mc) || HudHides.minimapHidden()) || !this.canDraw(mc)) {
 			// Not drawn under any screen but chat, the way Xaero's Minimap and JourneyMap do it:
@@ -173,12 +163,6 @@ public final class MinimapHud implements HudElement {
 		boolean top = settings.minimapCorner == Settings.Corner.TOP_RIGHT || settings.minimapCorner == Settings.Corner.TOP_LEFT;
 		int[] bounds = this.draw(graphics, partialTick, new Anchor(true, top, false, MARGIN, MARGIN), NO_EFFECTS, 0, settings.minimapSize);
 		if (!settings.minimap) {
-			//? if <1.21.6 {
-			/*// Text sits a little above 0 and the GUI depth-tests, so lift the dimming over it.
-			var pose = graphics.pose();
-			pose.pushPose();
-			pose.translate(0, 0, 1);
-			*///?}
 			if (settings.minimapShape == Settings.Shape.ROUND) {
 				// The disc with its frame, then the lines under it, so the corners beside it stay undimmed.
 				MapCanvas.of(graphics).solid(new Circle(bounds[4] + bounds[6] / 2.0F, bounds[5] + bounds[6] / 2.0F, bounds[6] / 2.0F + 2).disc(), 0xB0101418);
@@ -188,9 +172,6 @@ public final class MinimapHud implements HudElement {
 			} else {
 				graphics.fill(bounds[0], bounds[1], bounds[2], bounds[3], 0xB0101418);
 			}
-			//? if <1.21.6 {
-			/*pose.popPose();
-			*///?}
 		}
 	}
 
@@ -201,17 +182,11 @@ public final class MinimapHud implements HudElement {
 	}
 
 	/**
-	 * Whether F3 is showing the debug screen. From 1.21.9 single lines can be set to show without
-	 * it, like the FPS; those alone don't hide the minimap.
+	 * Whether F3 is showing the debug screen. Single lines can be set to show without it, like the
+	 * FPS; those alone don't hide the minimap.
 	 */
 	private static boolean debugScreenOpen(Minecraft mc) {
-		//? if >=1.21.9 {
 		return mc.debugEntries.isOverlayVisible();
-		//?} else if >=1.21 {
-		/*return mc.getDebugOverlay().showDebugScreen();
-		*///?} else {
-		/*return mc.options.renderDebug;
-		*///?}
 	}
 
 	private boolean canDraw(Minecraft mc) {
@@ -503,10 +478,6 @@ public final class MinimapHud implements HudElement {
 				lines.add(new InfoLine(Component.translatable(key.identifier().toLanguageKey("biome")).getString(), INFO_COLOR)));
 		}
 		if (settings.gameTime != Settings.GameTime.OFF) {
-			//? if <1.21.2 {
-			/*// Until 1.21.2 the client worked this out only when a level loaded.
-			mc.level.updateSkyBrightness();
-			*///?}
 			// The Overworld's clock in every dimension, as Xaero's Minimap reads it: the Nether and
 			// the End have no day of their own, and this is when the player's bed would work.
 			lines.add(new InfoLine(gameTime(settings.gameTime, mc.level.getOverworldClockTime()), mc.level.isDarkOutside() ? BED_TIME_COLOR : INFO_COLOR));

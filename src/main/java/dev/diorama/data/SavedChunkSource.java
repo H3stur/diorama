@@ -35,6 +35,8 @@ public final class SavedChunkSource implements ChunkSource {
 
 	/** Told the portals in each chunk read that has any, on the reading thread; null to not look. */
 	private final @Nullable Consumer<List<Portals.Spot>> portals;
+	/** Told each chunk read from the save, on the reading thread; null for nothing. */
+	private volatile @Nullable Consumer<ChunkSnapshot> onRead;
 	/** The tint blend radius of snapshots read, or -1 for the player's own. */
 	private final int blendRadius;
 
@@ -63,6 +65,11 @@ public final class SavedChunkSource implements ChunkSource {
 		return live != null ? live : this.saved(chunkX, chunkZ);
 	}
 
+	/** Has each chunk read from the save from here on told to {@code onRead}, on the reading thread. */
+	public void onRead(@Nullable Consumer<ChunkSnapshot> onRead) {
+		this.onRead = onRead;
+	}
+
 	/** Limits what bakes see from here on, and forgets what they saw. */
 	public synchronized void allow(Allowed allowed) {
 		this.allowed = allowed;
@@ -85,6 +92,10 @@ public final class SavedChunkSource implements ChunkSource {
 			}
 			snapshot = this.blendRadius < 0 ? ChunkSnapshot.fromSave(chunk, around, this.save.level())
 				: ChunkSnapshot.fromSave(chunk, around, this.save.level(), this.blendRadius);
+			Consumer<ChunkSnapshot> read = this.onRead;
+			if (read != null) {
+				read.accept(snapshot);
+			}
 			if (this.portals != null) {
 				List<Portals.Spot> spots = Portals.find(snapshot, this.roof());
 				if (!spots.isEmpty()) {

@@ -481,11 +481,7 @@ public final class SharedChunks implements ChunkSave {
 	private @Nullable SavedChunk unpack(int chunkX, int chunkZ, byte[] packed) {
 		try (DataInputStream in = new DataInputStream(new InflaterInputStream(new ByteArrayInputStream(packed)))) {
 			// A server's message, so the NBT it holds is held to what a chunk could be.
-			//? if >=1.21 {
 			CompoundTag tag = NbtIo.read(in, net.minecraft.nbt.NbtAccounter.create(NBT_QUOTA));
-			//?} else {
-			/*CompoundTag tag = NbtIo.read(in, new net.minecraft.nbt.NbtAccounter(NBT_QUOTA));
-			*///?}
 			return this.tags.read(chunkX, chunkZ, tag);
 		} catch (IOException | RuntimeException e) {
 			Diorama.LOGGER.warn("Couldn't read shared chunk {}, {}", chunkX, chunkZ, e);

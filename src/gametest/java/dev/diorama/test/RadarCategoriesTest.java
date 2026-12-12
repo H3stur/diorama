@@ -371,11 +371,7 @@ final class RadarCategoriesTest {
 			RemotePlayer friend = new RemotePlayer(mc.level, new GameProfile(UUID.fromString("069a79f4-44e9-4726-a5be-fca90e38aaf5"), "Notch"));
 			friend.setId(FRIEND);
 			friend.snapTo(x - 4.5, below, z + 4.5);
-			//? if >=1.21 {
 			mc.level.addEntity(friend);
-			//?} else {
-			/*mc.level.addPlayer(friend.getId(), friend);
-			*///?}
 		});
 		try {
 			DioramaClientTest.settle(context, 40);

@@ -8,9 +8,11 @@ import org.jspecify.annotations.Nullable;
  * switching the chunk grid and slime chunks on and off only redraws them. {@code slimeSeed} is
  * the world seed when slime chunks can be worked out (singleplayer, overworld), else null.
  * {@code spawnSpots} records spawn spots, which depend on light, so turning them on or off bakes
- * again and light changes refresh them.
+ * again and light changes refresh them. {@code biomeBorders} records where the biome changes,
+ * which takes biome lookups, so turning it on or off bakes again too; with {@code regionBorders}
+ * only where the region changes, a family of biomes ({@link RegionFamily}).
  */
-public record Overlays(@Nullable Long slimeSeed, boolean spawnSpots) {
+public record Overlays(@Nullable Long slimeSeed, boolean spawnSpots, boolean biomeBorders, boolean regionBorders) {
 	/** A line on the west edge of a chunk. */
 	public static final int CHUNK_WEST = 1;
 	/** A line on the north edge of a chunk, on top faces. */
@@ -21,8 +23,17 @@ public record Overlays(@Nullable Long slimeSeed, boolean spawnSpots) {
 	public static final int SPAWN_AT_NIGHT = 8;
 	/** The same with little enough sky light that monsters can spawn there by day too. */
 	public static final int SPAWN_ANY_TIME = 16;
+	/**
+	 * On a biome border, smoothed through the game's biome cells (see BiomeEdges), a sample each
+	 * side of it. Drawing widens it (see MapTile.drawOverlay).
+	 */
+	public static final int BIOME_EDGE = 32;
 	/** By day, overworld monsters need the light at their feet at most this bright. */
 	public static final int DAYLIGHT_SPAWN_LIMIT = 7;
+
+	public Overlays(@Nullable Long slimeSeed, boolean spawnSpots) {
+		this(slimeSeed, spawnSpots, false, false);
+	}
 
 	/** Minecraft's own rule: a tenth of chunks, picked from the world seed. */
 	public static boolean slimeChunk(long seed, int chunkX, int chunkZ) {

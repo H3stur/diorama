@@ -18,39 +18,16 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.IntSupplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.color.block.BlockColors;
-//? if >=26.1 {
 import net.minecraft.client.color.block.BlockTintSource;
 import net.minecraft.client.renderer.block.BlockStateModelSet;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
-//?} else if >=1.21.5 {
-/*import net.minecraft.client.renderer.block.BlockModelShaper;
-import net.minecraft.client.renderer.block.model.BlockModelPart;
-import net.minecraft.client.renderer.block.model.BlockStateModel;
-*///?} else {
-/*import net.minecraft.client.renderer.block.BlockModelShaper;
-import net.minecraft.client.resources.model.BakedModel;
-*///?}
-//? if <26.1 && fabric {
-/*import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderHandler;
-import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderHandlerRegistry;
-import net.fabricmc.loader.api.FabricLoader;
-*///?} else if <26.1 && >=1.21.9 {
-/*import net.minecraft.data.AtlasIds;
-import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
-*///?} else if <26.1 {
-/*import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
-*///?}
 import net.minecraft.client.renderer.BiomeColors;
 import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
 import net.minecraft.client.renderer.texture.SpriteContents;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-//? if >=26.1 {
 import net.minecraft.client.resources.model.geometry.BakedQuad;
-//?} else {
-/*import net.minecraft.client.renderer.block.model.BakedQuad;
-*///?}
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.tags.BlockTags;
@@ -102,11 +79,7 @@ public final class BlockLooks extends Looks {
 
 	// What working a look out reads, all of it taken on the client thread as the table is made and
 	// used under MAKING only.
-	//? if >=26.1 {
 	private final BlockStateModelSet models;
-	//?} else {
-	/*private final BlockModelShaper models;
-	*///?}
 	private final BlockColors colors;
 	/** The block atlas as the table was made, for textures a reload freed (see {@link #currentSprite}). */
 	private final @Nullable TextureAtlas atlas;
@@ -114,11 +87,7 @@ public final class BlockLooks extends Looks {
 	private final RandomSource random = RandomSource.create(42L);
 	private final TintProbe probe = new TintProbe();
 	private final Map<Fluid, FluidLook> fluidLooks = new IdentityHashMap<>();
-	//? if >=26.1 {
 	private final List<BlockStateModelPart> parts = new ArrayList<>();
-	//?} else if >=1.21.5 {
-	/*private final List<BlockModelPart> parts = new ArrayList<>();
-	*///?}
 	private boolean warnedModel;
 	/** Whether the look being made may read models and textures (not while they're reloading). */
 	private boolean withModels;
@@ -131,11 +100,7 @@ public final class BlockLooks extends Looks {
 	private int made;
 	private long makingNanos;
 
-	//? if >=26.1 {
 	private BlockLooks(int registrySize, int size, BlockStateModelSet models, BlockColors colors, @Nullable TextureAtlas atlas) {
-	//?} else {
-	/*private BlockLooks(int registrySize, int size, BlockModelShaper models, BlockColors colors, @Nullable TextureAtlas atlas) {
-	*///?}
 		super(registrySize, size);
 		this.models = models;
 		this.colors = colors;
@@ -186,11 +151,7 @@ public final class BlockLooks extends Looks {
 		if (looks.hiding != ServerFilters.blocks()) {
 			return true;
 		}
-		//? if >=26.1 {
 		return builtFrom != Minecraft.getInstance().getModelManager().getBlockStateModelSet();
-		//?} else {
-		/*return builtFrom != Minecraft.getInstance().getModelManager().getMissingBlockStateModel();
-		*///?}
 	}
 
 	/**
@@ -206,12 +167,7 @@ public final class BlockLooks extends Looks {
 		BlockLooks looks = detached();
 		current = looks;
 		builds++;
-		//? if >=26.1 {
 		builtFrom = looks.models;
-		//?} else {
-		/*// The model shaper outlives resource reloads; the missing model is baked anew with each.
-		builtFrom = Minecraft.getInstance().getModelManager().getMissingBlockStateModel();
-		*///?}
 		Diorama.LOGGER.info("Block color table for {} states set up in {} ms; each state's colors are worked out when the map first meets it",
 			looks.registrySize, (System.nanoTime() - start) / 1_000_000);
 		return looks;
@@ -220,20 +176,12 @@ public final class BlockLooks extends Looks {
 	/** A new, empty table that isn't the map's: {@link #build} without making it current. Client thread. */
 	public static BlockLooks detached() {
 		Minecraft mc = Minecraft.getInstance();
-		//? if >=26.1 {
 		BlockStateModelSet models = mc.getModelManager().getBlockStateModelSet();
-		//?} else {
-		/*BlockModelShaper models = mc.getModelManager().getBlockModelShaper();
-		*///?}
 		int size = Block.BLOCK_STATE_REGISTRY.size();
 		TextureAtlas atlas = null;
 		try {
 			// Found from a texture of a block every version has, so no version's atlas id is needed.
-			//? if >=26.1 {
 			TextureAtlasSprite stone = particle(models.get(net.minecraft.world.level.block.Blocks.STONE.defaultBlockState()));
-			//?} else {
-			/*TextureAtlasSprite stone = particle(models.getBlockModel(net.minecraft.world.level.block.Blocks.STONE.defaultBlockState()));
-			*///?}
 			if (stone != null && mc.getTextureManager().getTexture(stone.atlasLocation()) instanceof TextureAtlas blocks) {
 				atlas = blocks;
 			}
@@ -249,12 +197,7 @@ public final class BlockLooks extends Looks {
 			BiomeTints.setGame(
 				BiomeColors.GRASS_COLOR_RESOLVER,
 				BiomeColors.FOLIAGE_COLOR_RESOLVER,
-				//? if >=1.21.5 {
 				BiomeColors.DRY_FOLIAGE_COLOR_RESOLVER,
-				//?} else {
-				/*// Dry foliage (leaf litter) came in 1.21.5; nothing reads this slot before.
-				BiomeColors.FOLIAGE_COLOR_RESOLVER,
-				*///?}
 				waterResolver(looks.probe)
 			);
 		}
@@ -332,13 +275,7 @@ public final class BlockLooks extends Looks {
 
 	/** The state's colours from its model's textures; returns its kind, which they can change. */
 	private byte modelColours(int id, BlockState state, byte kind) {
-		//? if >=26.1 {
 		BlockStateModel model = this.models.get(state);
-		//?} else if >=1.21.5 {
-		/*BlockStateModel model = this.models.getBlockModel(state);
-		*///?} else {
-		/*BakedModel model = this.models.getBlockModel(state);
-		*///?}
 		FaceColor topFace = new FaceColor();
 		FaceColor sideFace = new FaceColor();
 		// A mod's model can fail when asked for its faces without its block entity's data, as
@@ -346,20 +283,10 @@ public final class BlockLooks extends Looks {
 		// exception. Such a block falls back below like one with no faces, instead of the failure
 		// crashing the game.
 		try {
-			//? if >=1.21.5 {
 			this.parts.clear();
 			this.random.setSeed(42L);
 			model.collectParts(this.random, this.parts);
-			//?} else {
-			/*List<LegacyPart> parts = List.of(new LegacyPart(model, state, this.random));
-			*///?}
-			//? if >=26.1 {
 			for (BlockStateModelPart part : this.parts) {
-			//?} else if >=1.21.5 {
-			/*for (BlockModelPart part : this.parts) {
-			*///?} else {
-			/*for (LegacyPart part : parts) {
-			*///?}
 				this.accumulate(topFace, part.getQuads(Direction.UP));
 				this.accumulate(sideFace, part.getQuads(Direction.SOUTH));
 				if (sideFace.isEmpty()) {
@@ -416,52 +343,14 @@ public final class BlockLooks extends Looks {
 		return kind;
 	}
 
-	//? if >=26.1 {
 	private static @Nullable TextureAtlasSprite particle(BlockStateModel model) {
-	//?} else if >=1.21.5 {
-	/*private static @Nullable TextureAtlasSprite particle(BlockStateModel model) {
-	*///?} else {
-	/*private static @Nullable TextureAtlasSprite particle(BakedModel model) {
-	*///?}
 		try {
-			//? if >=26.1 {
 			return model.particleMaterial().sprite();
-			//?} else if >=1.21.5 || fabric {
-			/*return model.particleIcon();
-			*///?} else {
-			/*// Asked the loader's way, as the faces are (legacyQuads).
-			return model.getParticleIcon(net.neoforged.neoforge.client.model.data.ModelData.EMPTY);
-			*///?}
 		} catch (RuntimeException | Error e) {
 			return null;
 		}
 	}
 
-	//? if <1.21.5 {
-	/*// Before 1.21.5 a block's model gave its quads itself, for one random seed, rather than
-	// through parts. This stands in for the one part, asked the same way collectParts would.
-	private record LegacyPart(BakedModel model, BlockState state, RandomSource random) {
-		List<BakedQuad> getQuads(@Nullable Direction direction) {
-			this.random.setSeed(42L);
-			return legacyQuads(this.model, this.state, direction, this.random);
-		}
-	}
-
-	*///?}
-	//? if <1.21.5 && fabric {
-	/*private static List<BakedQuad> legacyQuads(BakedModel model, BlockState state, @Nullable Direction direction, RandomSource random) {
-		return model.getQuads(state, direction, random);
-	}
-
-	*///?} else if <1.21.5 {
-	/*// NeoForge and Forge draw a block's faces through their own form of the call, given the block
-	// entity's model data and a render layer, and a mod's model may throw when asked the vanilla way
-	// (Immortalers Delight's spike trap does). Asked as Xaero's maps ask: no data, every layer.
-	private static List<BakedQuad> legacyQuads(BakedModel model, BlockState state, @Nullable Direction direction, RandomSource random) {
-		return model.getQuads(state, direction, random, net.neoforged.neoforge.client.model.data.ModelData.EMPTY, null);
-	}
-
-	*///?}
 	/** A fluid's colour as 0xRRGGBB, or -1 if its texture can't be found, and its tint. */
 	private record FluidLook(int color, Tint tint) {
 	}
@@ -470,18 +359,7 @@ public final class BlockLooks extends Looks {
 	private FluidLook fluidLook(FluidState fluid) {
 		TextureAtlasSprite sprite;
 		try {
-			//? if >=26.1 {
 			sprite = Minecraft.getInstance().getModelManager().getFluidStateModelSet().get(fluid).stillMaterial().sprite();
-			//?} else if fabric {
-			/*FluidRenderHandler handler = FluidRenderHandlerRegistry.INSTANCE.get(fluid.getType());
-			sprite = handler == null ? null : handler.getFluidSprites(null, null, fluid)[0];
-			*///?} else if >=1.21.9 {
-			/*sprite = Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(AtlasIds.BLOCKS)
-				.getSprite(IClientFluidTypeExtensions.of(fluid).getStillTexture());
-			*///?} else {
-			/*sprite = Minecraft.getInstance().getTextureAtlas(TextureAtlas.LOCATION_BLOCKS)
-				.apply(IClientFluidTypeExtensions.of(fluid).getStillTexture());
-			*///?}
 		} catch (RuntimeException | Error e) {
 			sprite = null;
 		}
@@ -532,12 +410,8 @@ public final class BlockLooks extends Looks {
 
 	/** Asks a block's tint code how one tint layer is coloured. */
 	private static Tint blockTint(BlockColors colors, BlockState state, int index, TintProbe probe) {
-		//? if >=26.1 {
 		BlockTintSource source = colors.getTintSource(state, index);
 		return source == null ? Tint.NONE : Tint.ask(probe, () -> source.colorInWorld(state, probe, BlockPos.ZERO), () -> source.color(state));
-		//?} else {
-		/*return Tint.ask(probe, () -> colors.getColor(state, probe, BlockPos.ZERO, index), () -> colors.getColor(state, null, null, index));
-		*///?}
 	}
 
 	/** The biome colour water's tint code asks for, the game's own if it asks for none. */
@@ -551,18 +425,9 @@ public final class BlockLooks extends Looks {
 	/** The same for a fluid's tint code. */
 	private static Tint fluidTint(FluidState fluid, TintProbe probe) {
 		try {
-			//? if >=26.1 {
 			BlockTintSource source = Minecraft.getInstance().getModelManager().getFluidStateModelSet().get(fluid).tintSource();
 			BlockState block = fluid.createLegacyBlock();
 			return source == null ? Tint.NONE : Tint.ask(probe, () -> source.colorInWorld(block, probe, BlockPos.ZERO), () -> source.color(block));
-			//?} else if fabric {
-			/*FluidRenderHandler handler = FluidRenderHandlerRegistry.INSTANCE.get(fluid.getType());
-			return handler == null ? Tint.NONE
-				: Tint.ask(probe, () -> handler.getFluidColor(probe, BlockPos.ZERO, fluid), () -> handler.getFluidColor(null, null, fluid));
-			*///?} else {
-			/*IClientFluidTypeExtensions extensions = IClientFluidTypeExtensions.of(fluid);
-			return Tint.ask(probe, () -> extensions.getTintColor(fluid, probe, BlockPos.ZERO), extensions::getTintColor);
-			*///?}
 		} catch (RuntimeException | Error e) {
 			return Tint.NONE;
 		}
@@ -570,13 +435,8 @@ public final class BlockLooks extends Looks {
 
 	private void accumulate(FaceColor face, List<BakedQuad> quads) {
 		for (BakedQuad quad : quads) {
-			//? if >=26.1 {
 			TextureAtlasSprite sprite = quad.materialInfo().sprite();
 			int tintIndex = quad.materialInfo().tintIndex();
-			//?} else {
-			/*TextureAtlasSprite sprite = quad.sprite();
-			int tintIndex = quad.tintIndex();
-			*///?}
 			if (!isMissing(sprite)) {
 				face.add(this.spriteAverage(sprite), tintIndex);
 			}
@@ -585,13 +445,8 @@ public final class BlockLooks extends Looks {
 
 	private void accumulateLoose(FaceColor top, FaceColor side, List<BakedQuad> quads) {
 		for (BakedQuad quad : quads) {
-			//? if >=26.1 {
 			TextureAtlasSprite sprite = quad.materialInfo().sprite();
 			int tintIndex = quad.materialInfo().tintIndex();
-			//?} else {
-			/*TextureAtlasSprite sprite = quad.sprite();
-			int tintIndex = quad.tintIndex();
-			*///?}
 			if (isMissing(sprite)) {
 				continue;
 			}
@@ -615,20 +470,7 @@ public final class BlockLooks extends Looks {
 	static {
 		Field field;
 		try {
-			//? if >=26.1 || neoforge {
 			field = SpriteContents.class.getDeclaredField("originalImage");
-			//?} else if forge {
-			/*// Forge runs the game with SRG names outside the dev environment, so look the field up by
-			// its SRG name, mapped to whatever names this run uses.
-			field = SpriteContents.class.getDeclaredField(net.minecraftforge.fml.util.ObfuscationReflectionHelper.remapName(
-				cpw.mods.modlauncher.api.INameMappingService.Domain.FIELD, "f_243904_"));
-			*///?} else {
-			/*// Fabric runs the game with intermediary names outside the dev environment (NeoForge
-			// doesn't), so look the field up by its intermediary name (SpriteContents.originalImage, a
-			// NativeImage) mapped to whatever names this run uses.
-			field = SpriteContents.class.getDeclaredField(FabricLoader.getInstance().getMappingResolver()
-				.mapFieldName("intermediary", "net.minecraft.class_7764", "field_40539", "Lnet/minecraft/class_1011;"));
-			*///?}
 			field.setAccessible(true);
 		} catch (ReflectiveOperationException e) {
 			field = null;
@@ -733,13 +575,7 @@ public final class BlockLooks extends Looks {
 		try {
 			for (int y = 0; y < h; y++) {
 				for (int x = 0; x < w; x++) {
-					//? if >=1.21.2 {
 					int argb = image.getPixel(x, y);
-					//?} else {
-					/*// Only the ABGR getter existed; swap red and blue.
-					int abgr = image.getPixelRGBA(x, y);
-					int argb = (abgr & 0xFF00FF00) | (abgr >> 16 & 0xFF) | (abgr & 0xFF) << 16;
-					*///?}
 					int a = argb >>> 24;
 					if (a < 26) {
 						continue;

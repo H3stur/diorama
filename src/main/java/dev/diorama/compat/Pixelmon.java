@@ -2,11 +2,7 @@ package dev.diorama.compat;
 
 import dev.diorama.Diorama;
 import java.lang.reflect.Method;
-//? if fabric {
-import net.fabricmc.loader.api.FabricLoader;
-//?} else {
-/*import net.neoforged.fml.ModList;
-*///?}
+import net.neoforged.fml.ModList;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import org.jspecify.annotations.Nullable;
@@ -56,10 +52,6 @@ public final class Pixelmon {
 	}
 
 	private static boolean installed() {
-		//? if fabric {
-		return FabricLoader.getInstance().isModLoaded("pixelmon");
-		//?} else {
-		/*return ModList.get().isLoaded("pixelmon");
-		*///?}
+		return ModList.get().isLoaded("pixelmon");
 	}
 }

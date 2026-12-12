@@ -14,11 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Stream;
-//? if fabric {
-import net.fabricmc.loader.api.FabricLoader;
-//?} else {
-/*import net.neoforged.fml.loading.FMLPaths;
-*///?}
+import net.neoforged.fml.loading.FMLPaths;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.server.IntegratedServer;
@@ -104,12 +100,7 @@ public final class XaeroImport {
 			if (roots == null) {
 				return null;
 			}
-			//? if >=1.21.9 {
 			BlockPos spawn = mc.level.getRespawnData().pos();
-			//?} else {
-			/*// The spawn had a getter of its own.
-			BlockPos spawn = mc.level.getSharedSpawnPos();
-			*///?}
 			String spawnId = "mw" + (spawn.getX() >> 6) + "," + (spawn.getY() >> 6) + "," + (spawn.getZ() >> 6);
 			int height = mc.player != null ? mc.player.getBlockY() : 64;
 			return find(base, roots, mc.getSingleplayerServer() != null, spawnId, height);
@@ -130,11 +121,7 @@ public final class XaeroImport {
 			return singleplayerFolders(server.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize().getFileName().toString());
 		}
 		if (data != null && !WorldKey.isRealm(data)) {
-			//? if fabric {
-			Path config = FabricLoader.getInstance().getConfigDir();
-			//?} else {
-			/*Path config = FMLPaths.CONFIGDIR.get();
-			*///?}
+			Path config = FMLPaths.CONFIGDIR.get();
 			return serverFolders(data.ip, byAddress(config.resolve("xaero").resolve("minimap").resolve("client.cfg")));
 		}
 		return null;

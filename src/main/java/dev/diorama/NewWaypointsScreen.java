@@ -55,10 +55,6 @@ public final class NewWaypointsScreen extends Screen {
 
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-		// A 1.20.1 screen draws its own background.
-		//? if <1.21 {
-		/*this.renderBackground(graphics);
-		*///?}
 		super.extractRenderState(graphics, mouseX, mouseY, a);
 		graphics.centeredText(this.font, this.title, this.width / 2, 12, 0xFFFFFFFF);
 	}

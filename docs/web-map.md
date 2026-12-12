@@ -8,7 +8,7 @@ This is the server's map, and it only runs on a dedicated server. For your own m
 
 ## Turn it on
 
-1. Put Diorama in the server's `mods` folder (Fabric needs Fabric API there too).
+1. Put Diorama in the server's `mods` folder.
 2. Start the server once. It writes `config/diorama-server.properties`.
 3. In that file, set `web-map=true` and restart.
 4. Open `http://<your server's address>:8100/` in a browser. If the server is behind a firewall, open port 8100 (TCP), or pick another with `web-map-port`.

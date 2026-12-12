@@ -14,10 +14,8 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
-//? if >=1.21.9 {
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-//?}
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
@@ -514,13 +512,7 @@ public final class WaypointListScreen extends Screen {
 		if (importButton != null) {
 			above -= 24;
 			this.addRenderableWidget(importButton);
-			//? if >=1.21 {
 			importButton.setRectangle(204, 20, cx - 102, above);
-			//?} else {
-			/*// No setRectangle on 1.20.1; the button is already 20 tall.
-			importButton.setWidth(204);
-			importButton.setPosition(cx - 102, above);
-			*///?}
 		}
 		if (this.notice() != null) {
 			above -= 12;
@@ -897,12 +889,7 @@ public final class WaypointListScreen extends Screen {
 				: Component.translatable("diorama.menu.delete_confirm").withStyle(ChatFormatting.RED);
 			confirm.setMessage(ask);
 			int wide = several ? Math.max(span, this.font.width(ask) + 10) : span;
-			//? if >=1.21 {
 			confirm.setRectangle(wide, 20, right - wide, y);
-			//?} else {
-			/*confirm.setWidth(wide);
-			confirm.setPosition(right - wide, y);
-			*///?}
 		}
 	}
 
@@ -934,12 +921,7 @@ public final class WaypointListScreen extends Screen {
 		if (custom) {
 			Button confirm = this.folderActions.get(this.folderActions.size() - 1);
 			show(confirm, this.folderArmed);
-			//? if >=1.21 {
 			confirm.setRectangle(span, 20, right - span, FOLDER_Y);
-			//?} else {
-			/*confirm.setWidth(span);
-			confirm.setPosition(right - span, FOLDER_Y);
-			*///?}
 		}
 	}
 
@@ -1019,29 +1001,12 @@ public final class WaypointListScreen extends Screen {
 		return this.rowOn(this.scroll + index);
 	}
 
-	//? if >=1.21 {
 	@Override
 	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
 		super.extractBackground(graphics, mouseX, mouseY, a);
-	//?} else {
-	/*// A 1.20.1 screen draws its own background, and its render method draws only the widgets.
-	@Override
-	public void render(GuiGraphics graphics, int mouseX, int mouseY, float a) {
-		this.drawBackground(graphics, mouseX, mouseY);
-		boolean overMenu = this.folderMenu != null && this.folderMenu.contains(mouseX, mouseY);
-		super.render(graphics, overMenu ? -1 : mouseX, overMenu ? -1 : mouseY, a);
-		this.drawSortCaret(graphics);
-		this.drawFolderMenu(graphics, mouseX, mouseY);
-	}
-
-	private void drawBackground(GuiGraphics graphics, int mouseX, int mouseY) {
-		this.renderBackground(graphics);
-	*///?}
-		// Drawn with the background, so the buttons go on top of it: before 1.21.6 a screen's own
-		// drawing comes after its background, and the rows have to be under their buttons.
-		//? if >=1.21.6 {
+		// Drawn with the background, so the buttons go on top of it: the rows have to be under
+		// their buttons.
 		graphics.nextStratum();
-		//?}
 		if (this.empty) {
 			this.drawEmpty(graphics);
 		} else {
@@ -1142,12 +1107,7 @@ public final class WaypointListScreen extends Screen {
 			graphics.text(this.font, shownDetail, left + textLeft, y + 14, DETAIL, true);
 			boolean overText = mouseX >= left + textLeft && mouseX < left + textLeft + room && mouseY >= y && mouseY < y + ROW;
 			if (overText && this.folderMenu == null && (!name.equals(full) || !shownDetail.equals(detail))) {
-				//? if >=1.21.6 {
 				graphics.setComponentTooltipForNextFrame(this.font, List.of(Component.literal(full), Component.literal(detail)), mouseX, mouseY);
-				//?} else {
-				/*// The screen draws this tooltip after everything else.
-				this.setTooltipForNextRenderPass(List.of(Component.literal(full).getVisualOrderText(), Component.literal(detail).getVisualOrderText()));
-				*///?}
 			}
 		}
 		if (this.maxScroll() > 0) {
@@ -1291,13 +1251,8 @@ public final class WaypointListScreen extends Screen {
 		return this.font.plainSubstrByWidth(text, Math.max(0, width - this.font.width(ellipsis))) + ellipsis;
 	}
 
-	// The mouse wheel had only the one axis on 1.20.1.
 	@Override
-	//? if >=1.21 {
 	public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
-	//?} else {
-	/*public boolean mouseScrolled(double x, double y, double scrollY) {
-	*///?}
 		if (this.folderMenu != null) {
 			this.folderMenu.scroll(scrollY);
 			return true;
@@ -1316,9 +1271,6 @@ public final class WaypointListScreen extends Screen {
 		return button == InputConstants.MOUSE_BUTTON_LEFT || button == InputConstants.MOUSE_BUTTON_RIGHT;
 	}
 
-	// Mouse and key events came as separate numbers before 1.21.9. Each override hands them to a
-	// method below that both versions share.
-	//? if >=1.21.9 {
 	@Override
 	public boolean keyPressed(KeyEvent event) {
 		if (this.folderMenu != null) {
@@ -1341,11 +1293,7 @@ public final class WaypointListScreen extends Screen {
 		// What came with the click, and what's held now: a click made by a test brings no modifiers.
 		net.minecraft.client.Minecraft held = net.minecraft.client.Minecraft.getInstance();
 		this.shiftClick = event.hasShiftDown() || held.hasShiftDown();
-		//? if >=1.21.11 {
 		this.controlClick = event.hasControlDownWithQuirk() || !MAC && held.hasControlDown();
-		//?} else {
-		/*this.controlClick = event.hasControlDown() || !MAC && held.hasControlDown();
-		*///?}
 		this.disarmUnless(event.x(), event.y());
 		if (!usedByList(event.button()) && DioramaClient.NEW_WAYPOINT.matchesMouse(event)) {
 			this.newWaypointPressed = true;
@@ -1371,54 +1319,6 @@ public final class WaypointListScreen extends Screen {
 		this.released();
 		return super.mouseReleased(event);
 	}
-	//?} else {
-	/*@Override
-	public boolean keyPressed(int key, int scancode, int modifiers) {
-		if (this.folderMenu != null) {
-			this.keyFolderMenu(key);
-			return true;
-		}
-		if (DioramaClient.NEW_WAYPOINT.matches(key, scancode) && !(this.getFocused() instanceof EditBox)) {
-			this.newWaypointPressed = true;
-			return true;
-		}
-		return super.keyPressed(key, scancode, modifiers);
-	}
-
-	@Override
-	public boolean mouseClicked(double x, double y, int button) {
-		if (this.folderMenu != null) {
-			this.clickFolderMenu(x, y, button);
-			return true;
-		}
-		this.shiftClick = Screen.hasShiftDown();
-		this.controlClick = Screen.hasControlDown();
-		this.disarmUnless(x, y);
-		if (!usedByList(button) && DioramaClient.NEW_WAYPOINT.matchesMouse(button)) {
-			this.newWaypointPressed = true;
-			return true;
-		}
-		if (super.mouseClicked(x, y, button)) {
-			return true;
-		}
-		if (DioramaClient.NEW_WAYPOINT.matchesMouse(button)) {
-			this.newWaypointPressed = true;
-			return true;
-		}
-		return this.clicked(x, y, button);
-	}
-
-	@Override
-	public boolean mouseDragged(double x, double y, int button, double dx, double dy) {
-		return this.dragged(y) || super.mouseDragged(x, y, button, dx, dy);
-	}
-
-	@Override
-	public boolean mouseReleased(double x, double y, int button) {
-		this.released();
-		return super.mouseReleased(x, y, button);
-	}
-	*///?}
 
 	/** The mouse button was let go: whichever scrollbar it held, the list's or the open list of folders', is let go too. */
 	private void released() {
@@ -1714,7 +1614,6 @@ public final class WaypointListScreen extends Screen {
 		this.minecraft.gui.setScreen(null);
 	}
 
-	//? if >=1.21 {
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
 		// The buttons under the open list of folders don't light up as the mouse goes over them.
@@ -1723,7 +1622,6 @@ public final class WaypointListScreen extends Screen {
 		this.drawSortCaret(graphics);
 		this.drawFolderMenu(graphics, mouseX, mouseY);
 	}
-	//?}
 
 	/** The open list of folders, over everything drawn so far, text included. */
 	private void drawFolderMenu(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
@@ -1731,17 +1629,8 @@ public final class WaypointListScreen extends Screen {
 		if (menu == null) {
 			return;
 		}
-		//? if >=1.21.6 {
 		graphics.nextStratum();
 		menu.draw(graphics, mouseX, mouseY);
-		//?} else {
-		/*graphics.flush();
-		var pose = graphics.pose();
-		pose.pushPose();
-		pose.translate(0, 0, 400);
-		menu.draw(graphics, mouseX, mouseY);
-		pose.popPose();
-		*///?}
 	}
 
 	/** The open list of folders, or null. For tests. */

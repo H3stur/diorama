@@ -125,7 +125,6 @@ final class GlBakeBackend implements BakeBackend {
 			glBufferData(GL_ARRAY_BUFFER, job.faces, GL_STREAM_DRAW);
 			glBindBuffer(GL_ARRAY_BUFFER, this.casterVbo);
 			glBufferData(GL_ARRAY_BUFFER, job.casters, GL_STREAM_DRAW);
-			GlState.forgetBuffers();
 
 			int skyFaces = job.opaqueCount + job.waterCount;
 			if (job.voxels != null && skyFaces > 0) {
@@ -482,7 +481,6 @@ final class GlBakeBackend implements BakeBackend {
 		divisor(6, 1);
 		glVertexAttribIPointer(6, 2, GL_INT, CASTER_BYTES, 8);
 		this.emptyVao = glGenVertexArrays();
-		GlState.forgetBuffers();
 		int error = glGetError();
 		if (error != GL_NO_ERROR) {
 			throw new IllegalStateException("OpenGL error " + error + " setting up GPU baking");
@@ -739,7 +737,6 @@ final class GlBakeBackend implements BakeBackend {
 			GlState.blendFuncSeparate(this.blendFunc[0], this.blendFunc[1], this.blendFunc[2], this.blendFunc[3]);
 			GlState.restoreBlend(this.blend0, this.blend1);
 			GlState.colorMask(this.colorMask[0], this.colorMask[1], this.colorMask[2], this.colorMask[3]);
-			GlState.forgetBuffers();
 		}
 	}
 }

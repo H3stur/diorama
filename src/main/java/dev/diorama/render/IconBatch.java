@@ -13,12 +13,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
-//? if >=1.21.6 {
 import org.joml.Vector2f;
-//?} else {
-/*import org.joml.Matrix4f;
-import org.joml.Vector3f;
-*///?}
 
 /**
  * Where the radar draws its icons: fills, game texture blits and the mod's own textures, each in
@@ -81,11 +76,7 @@ public final class IconBatch {
 	private final List<Integer> iconStarts = new ArrayList<>(List.of(0));
 	private int run;
 	private int lastTexture = -1;
-	//? if >=1.21.6 {
 	private final Vector2f at = new Vector2f();
-	//?} else {
-	/*private final Vector3f at = new Vector3f();
-	*///?}
 	// Scratch for draw(): the quads' order, each icon's bounds and layer, and one draw's quads.
 	private long[] order = new long[0];
 	private float[] bounds = new float[0];
@@ -272,18 +263,7 @@ public final class IconBatch {
 		graphics.pose().pushMatrix();
 		graphics.pose().translate(x, y);
 		graphics.pose().scale(scale);
-		//? if <1.21.6 {
-		/*// Every item drew at the same depth, and items test and write depth: each later one goes a
-		// step nearer, so an earlier block item doesn't hide part of a later item over it. (The
-		// icons' own pieces don't test depth, so they cover items in their order anyway.)
-		com.mojang.blaze3d.vertex.PoseStack pose = graphics.pose();
-		pose.translate(0, 0, 10 * Math.min(this.itemsDrawn++, 800));
-		*///?}
-		//? if >=26.1 {
 		graphics.item(stack, 0, 0);
-		//?} else {
-		/*graphics.renderItem(stack, 0, 0);
-		*///?}
 		graphics.pose().popMatrix();
 	}
 
@@ -337,17 +317,9 @@ public final class IconBatch {
 
 	/** Puts (x, y) in the current pose at {@code xyz[p]}. */
 	private void place(float x, float y, float[] xyz, int p) {
-		//? if >=1.21.6 {
 		Vector2f at = this.graphics.pose().transformPosition(x, y, this.at);
 		xyz[p] = at.x;
 		xyz[p + 1] = at.y;
-		//?} else {
-		/*Matrix4f pose = this.graphics.pose().last().pose();
-		Vector3f at = pose.transformPosition(x, y, 0, this.at);
-		xyz[p] = at.x;
-		xyz[p + 1] = at.y;
-		xyz[p + 2] = at.z;
-		*///?}
 	}
 
 	/**

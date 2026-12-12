@@ -11,14 +11,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import org.jspecify.annotations.Nullable;
-//? if <1.21.2 {
-/*import com.mojang.blaze3d.pipeline.TextureTarget;
-import com.mojang.blaze3d.platform.NativeImage;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexSorting;
-import org.joml.Matrix4f;
-*///?}
 
 /**
  * Radar pictures for Cobblemon's Pokémon and NPCs (#344). Cobblemon has no flat picture of a
@@ -135,76 +127,8 @@ final class CobblemonPortraits {
 		return name == null ? subject.id() : name;
 	}
 
-	//? if >=1.21.2 {
 	private static XaeroRadarIcons.@Nullable Sprite draw(Cobblemon.Subject subject) throws ReflectiveOperationException {
 		return null;
 	}
-	//?} else {
-	/*private static XaeroRadarIcons.@Nullable Sprite draw(Cobblemon.Subject subject) throws ReflectiveOperationException {
-		Minecraft mc = Minecraft.getInstance();
-		int size = BOX * DETAIL;
-		TextureTarget target = new TextureTarget(size, size, true, Minecraft.ON_OSX);
-		Matrix4f projection = RenderSystem.getProjectionMatrix();
-		VertexSorting sorting = RenderSystem.getVertexSorting();
-		float fogStart = RenderSystem.getShaderFogStart();
-		try {
-			target.setClearColor(0, 0, 0, 0);
-			target.clear(Minecraft.ON_OSX);
-			target.bindWrite(true);
-			// The party list's box, filling the image, seen the way the screen is: y down, no fog.
-			RenderSystem.setProjectionMatrix(new Matrix4f().setOrtho(0, BOX, BOX, 0, -1000, 1000), VertexSorting.ORTHOGRAPHIC_Z);
-			RenderSystem.setShaderFogStart(Float.MAX_VALUE);
-			RenderSystem.setShaderColor(1, 1, 1, 1);
-			pushModelView();
-			boolean drawn;
-			try {
-				drawn = Cobblemon.drawPortrait(subject, new PoseStack());
-			} finally {
-				mc.renderBuffers().bufferSource().endBatch();
-				popModelView();
-			}
-			if (!drawn) {
-				return null;
-			}
-			try (NativeImage image = new NativeImage(size, size, false)) {
-				RenderSystem.bindTexture(target.getColorTextureId());
-				image.downloadTexture(0, false);
-				image.flipY();
-				return XaeroRadarIcons.Sprite.cropped(name(subject), image, true, false);
-			}
-		} finally {
-			// Cobblemon lights the portrait its own way and puts the lights back at the end; a
-			// portrait that failed partway wouldn't have.
-			com.mojang.blaze3d.platform.Lighting.setupFor3DItems();
-			RenderSystem.setShaderFogStart(fogStart);
-			RenderSystem.setProjectionMatrix(projection, sorting);
-			target.destroyBuffers();
-			mc.getMainRenderTarget().bindWrite(true);
-		}
-	}
-	*///?}
 
-	//? if >=1.20.5 && <1.21.2 {
-	/*private static void pushModelView() {
-		RenderSystem.getModelViewStack().pushMatrix().identity();
-		RenderSystem.applyModelViewMatrix();
-	}
-
-	private static void popModelView() {
-		RenderSystem.getModelViewStack().popMatrix();
-		RenderSystem.applyModelViewMatrix();
-	}
-	*///?}
-	//? if <1.20.5 {
-	/*private static void pushModelView() {
-		RenderSystem.getModelViewStack().pushPose();
-		RenderSystem.getModelViewStack().setIdentity();
-		RenderSystem.applyModelViewMatrix();
-	}
-
-	private static void popModelView() {
-		RenderSystem.getModelViewStack().popPose();
-		RenderSystem.applyModelViewMatrix();
-	}
-	*///?}
 }

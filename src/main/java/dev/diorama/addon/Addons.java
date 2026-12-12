@@ -21,8 +21,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * The addons other mods made with Diorama's API ({@code dev.diorama.api}). The loader's entrypoint
- * says how to find them ({@link #finder}): a Fabric entrypoint, or an annotation in the mod files'
- * scan on NeoForge and Forge. Once the game has started they are made and told they're ready. What
+ * says how to find them ({@link #finder}): an annotation in NeoForge's scan of the mod files. Once the game has started they are made and told they're ready. What
  * they hide stays hidden until they close it or fail; nothing of it is saved. The player can stop
  * an addon hiding anything, by mod ID ({@link #hidesOff}); that choice is the player's setting.
  */

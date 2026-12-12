@@ -153,6 +153,8 @@ public final class TileBaker {
 	/** What to record for the overlays, or null to record nothing. */
 	private final @Nullable Overlays overlays;
 	private final java.util.Map<Long, Boolean> slimeChunks = new java.util.HashMap<>();
+	/** For {@link Overlays#biomeBorders}, made on first use. */
+	private @Nullable BiomeEdges biomeEdges;
 	private final ChunkSource source;
 	private final MapStyle style;
 	private final Lighting lighting;
@@ -899,6 +901,17 @@ public final class TileBaker {
 		}
 		if (this.hitTop && (this.hitZ & 15) == 0 && this.hitFz < 1.0 / (Projection.PIXELS_PER_UNIT * this.sin)) {
 			bits |= Overlays.CHUNK_NORTH;
+		}
+		// Biome borders, from the block's grid of samples (BiomeEdges), a side face from the row
+		// along its top edge.
+		if (this.overlays.biomeBorders()) {
+			if (this.biomeEdges == null) {
+				this.biomeEdges = new BiomeEdges(this.reader, this.looks, this.overlays.regionBorders());
+			}
+			int mask = this.biomeEdges.mask(this.hitX, this.hitY, this.hitZ, this.hitTop);
+			if ((mask & BiomeEdges.bit(this.hitFx, this.hitTop ? this.hitFz : 1)) != 0) {
+				bits |= Overlays.BIOME_EDGE;
+			}
 		}
 		Long seed = this.overlays.slimeSeed();
 		if (seed != null) {

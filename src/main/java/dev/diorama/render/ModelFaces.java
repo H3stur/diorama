@@ -58,8 +58,7 @@ public final class ModelFaces {
 
 	/**
 	 * The face of a model as it's drawn for one mob, or null if it has no head this can read.
-	 * {@code state} is the mob's render state, which says which parts it shows; before 1.21.2 there
-	 * was none, and the parts are as the model was last drawn. The model is left as it was found.
+	 * {@code state} is the mob's render state, which says which parts it shows. The model is left as it was found.
 	 * Render thread only; public for tests.
 	 */
 	public static MobFaces.@Nullable Face of(Model model, @Nullable Object state) {
@@ -131,7 +130,6 @@ public final class ModelFaces {
 			}
 		}
 		try {
-			//? if >=1.21.2 {
 			if (state != null && model instanceof net.minecraft.client.model.EntityModel entityModel) {
 				// Start from vanillaRoot's default visibility so prior EMF animations can't hide
 				// parts before setupAnim toggles per-mob parts (such as a hornless goat's horns).
@@ -146,7 +144,6 @@ public final class ModelFaces {
 					pair.vanilla().skipDraw = pair.emf().skipDraw;
 				}
 			}
-			//?}
 			BitSet shown = new BitSet(touched.size() * 2);
 			for (int i = 0; i < touched.size(); i++) {
 				shown.set(i * 2, touched.get(i).visible);
@@ -318,41 +315,9 @@ public final class ModelFaces {
 		return fronts;
 	}
 
-	/**
-	 * The model's whole tree of parts. Before 1.21.2 a model that isn't built as one tree keeps its
-	 * parts in fields of its own (a tadpole's): its tree is the field that holds all the others, or
-	 * null if none does.
-	 */
+	/** The model's whole tree of parts. */
 	private static @Nullable ModelPart root(Model model) {
-		//? if >=1.21.2 {
 		return model.root();
-		//?} else {
-		/*if (model instanceof net.minecraft.client.model.HierarchicalModel<?> hierarchical) {
-			return hierarchical.root();
-		}
-		List<ModelPart> fields = new ArrayList<>();
-		for (Class<?> c = model.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
-			for (java.lang.reflect.Field field : c.getDeclaredFields()) {
-				if (field.getType() == ModelPart.class && !java.lang.reflect.Modifier.isStatic(field.getModifiers())) {
-					try {
-						field.setAccessible(true);
-						ModelPart part = (ModelPart) field.get(model);
-						if (part != null) {
-							fields.add(part);
-						}
-					} catch (ReflectiveOperationException | RuntimeException e) {
-						// Not readable; leave it out.
-					}
-				}
-			}
-		}
-		for (ModelPart candidate : fields) {
-			if (parts(candidate).containsAll(fields)) {
-				return candidate;
-			}
-		}
-		return null;
-		*///?}
 	}
 
 	/** The shallowest part below {@code root} with this name, or null. */
@@ -379,81 +344,10 @@ public final class ModelFaces {
 		if (model instanceof HeadedModel headed) {
 			return headed.getHead();
 		}
-		//? if >=1.21.2 {
 		ModelPart root = model.root();
-		//?} else {
-		/*// Models had no root of their own yet. A mod's model keeps its field names in the game, so
-		// its head is the field named head, or a part with a head below it. Minecraft's own fields
-		// are numbered in a release jar, so there, failing both, its head is the field shaped like
-		// a head.
-		ModelPart root = model instanceof net.minecraft.client.model.HierarchicalModel<?> hierarchical ? hierarchical.root() : null;
-		ModelPart shaped = null;
-		if (root == null) {
-			for (Class<?> c = model.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
-				for (java.lang.reflect.Field field : c.getDeclaredFields()) {
-					if (field.getType() != ModelPart.class || java.lang.reflect.Modifier.isStatic(field.getModifiers())) {
-						continue;
-					}
-					try {
-						field.setAccessible(true);
-						ModelPart part = (ModelPart) field.get(model);
-						if (part != null && field.getName().equalsIgnoreCase("head")) {
-							return part;
-						}
-						if (part != null && root == null && part.hasChild("head")) {
-							root = part;
-						}
-						if (part != null && shaped == null && headShapes().contains(shape(part))) {
-							shaped = part;
-						}
-					} catch (ReflectiveOperationException | RuntimeException e) {
-						// Not readable; try the next.
-					}
-				}
-			}
-			if (root == null) {
-				return shaped;
-			}
-		}
-		*///?}
 		return headBelow(root);
 	}
 
-	//? if <1.21.2 {
-	/*private static java.util.@Nullable Set<String> headShapes;
-
-	// The shape of every head in Minecraft's own model layers, which still name their parts in a
-	// release jar. Read once: the layers are built in code, so a resource reload doesn't change them.
-	private static java.util.Set<String> headShapes() {
-		java.util.Set<String> shapes = headShapes;
-		if (shapes == null) {
-			shapes = new java.util.HashSet<>();
-			net.minecraft.client.model.geom.EntityModelSet models = net.minecraft.client.Minecraft.getInstance().getEntityModels();
-			for (java.util.Iterator<net.minecraft.client.model.geom.ModelLayerLocation> it = net.minecraft.client.model.geom.ModelLayers.getKnownLocations().iterator(); it.hasNext();) {
-				try {
-					ModelPart layer = models.bakeLayer(it.next());
-					String head = layer.hasChild("head") ? shape(layer.getChild("head")) : "";
-					if (!head.isEmpty()) {
-						shapes.add(head);
-					}
-				} catch (RuntimeException e) {
-					// A layer the game lists but doesn't build; no head to learn from it.
-				}
-			}
-			headShapes = shapes;
-		}
-		return shapes;
-	}
-
-	// A part's boxes and the parts below it, by their place in it: the same for any copy of a part.
-	private static String shape(ModelPart part) {
-		StringBuilder shape = new StringBuilder();
-		part.visit(new PoseStack(), (pose, path, index, cube) -> shape.append(path).append('#').append(index).append(':')
-			.append(cube.minX).append(',').append(cube.minY).append(',').append(cube.minZ).append(',')
-			.append(cube.maxX).append(',').append(cube.maxY).append(',').append(cube.maxZ).append(';'));
-		return shape.toString();
-	}
-	*///?}
 
 	/**
 	 * The head somewhere below a model's root, by the names models give it. Models exported from
@@ -533,11 +427,7 @@ public final class ModelFaces {
 
 	/** A part and every part below it. */
 	private static List<ModelPart> parts(ModelPart top) {
-		//? if >=1.21.6 {
 		return top.getAllParts();
-		//?} else {
-		/*return top.getAllParts().toList();
-		*///?}
 	}
 
 	/**
@@ -626,11 +516,7 @@ public final class ModelFaces {
 
 	private static Corners compile(PoseStack.Pose pose, ModelPart.Cube cube) {
 		Corners corners = new Corners();
-		//? if >=1.21 {
 		cube.compile(pose, corners, 0, 0, -1);
-		//?} else {
-		/*cube.compile(pose, corners, 0, 0, 1, 1, 1, 1);
-		*///?}
 		return corners;
 	}
 
@@ -641,19 +527,7 @@ public final class ModelFaces {
 		int count;
 
 		@Override
-		//? if >=1.21 {
 		public void addVertex(float x, float y, float z, int color, float u, float v, int overlay, int light, float nx, float ny, float nz) {
-		//?} else {
-		/*public void vertex(float x, float y, float z, float red, float green, float blue, float alpha, float u, float v, int overlay, int light, float nx, float ny, float nz) {
-			// From 1.21 the game hands a box's normals over at unit length; before, a part scaled
-			// unevenly left them longer or shorter, and its front could fail the FACING test.
-			float length = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
-			if (length > 0) {
-				nx /= length;
-				ny /= length;
-				nz /= length;
-			}
-		*///?}
 			if ((this.count + 1) * SIZE > this.at.length) {
 				this.at = java.util.Arrays.copyOf(this.at, this.at.length * 2);
 			}
@@ -669,7 +543,6 @@ public final class ModelFaces {
 		}
 
 		// The rest of what a vertex consumer takes, none of which a box's shape needs.
-		//? if >=1.21 {
 		@Override
 		public VertexConsumer addVertex(float x, float y, float z) {
 			return this;
@@ -711,49 +584,6 @@ public final class ModelFaces {
 		public VertexConsumer setLineWidth(float width) {
 			return this;
 		}
-		//?} else {
-		/*@Override
-		public VertexConsumer vertex(double x, double y, double z) {
-			return this;
-		}
-
-		@Override
-		public VertexConsumer color(int r, int g, int b, int a) {
-			return this;
-		}
-
-		@Override
-		public VertexConsumer uv(float u, float v) {
-			return this;
-		}
-
-		@Override
-		public VertexConsumer overlayCoords(int u, int v) {
-			return this;
-		}
-
-		@Override
-		public VertexConsumer uv2(int u, int v) {
-			return this;
-		}
-
-		@Override
-		public VertexConsumer normal(float x, float y, float z) {
-			return this;
-		}
-
-		@Override
-		public void endVertex() {
-		}
-
-		@Override
-		public void defaultColor(int r, int g, int b, int a) {
-		}
-
-		@Override
-		public void unsetDefaultColor() {
-		}
-		*///?}
 	}
 
 	/**

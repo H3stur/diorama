@@ -24,11 +24,7 @@ public final class WaypointCommand {
 	/** Registers the command; returns its {@code waypoint} node, which {@code /diorama-web marker} leads to as well. */
 	public static CommandNode<CommandSourceStack> register(CommandDispatcher<CommandSourceStack> dispatcher) {
 		dispatcher.register(Commands.literal("diorama-server")
-			//? if >=1.21.11 {
 			.requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
-			//?} else {
-			/*.requires(source -> source.hasPermission(2))
-			*///?}
 			.then(Commands.literal("waypoint")
 				.then(Commands.literal("add").then(Commands.argument("name", StringArgumentType.greedyString()).executes(WaypointCommand::add)))
 				.then(Commands.literal("remove").then(Commands.argument("name", StringArgumentType.greedyString())

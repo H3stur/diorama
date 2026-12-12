@@ -632,14 +632,12 @@ final class SavedChunksTest {
 				return job != null && job.idle();
 			}, 3600);
 		}
-		//? if >=1.21.5 {
 		// Up to 1.21.4 reopening a world writes the far chunks again, each with a new save time, and a
 		// chunk the save changed is drawn again, as it should be.
 		TileKey tile = tileAt(X + 24, ground, Z + 24);
 		if (context.computeOnClient(mc -> MapSession.get().savedChunks().drew(tile))) {
 			throw new AssertionError("Reopening the world drew tile " + tile + " from the save again");
 		}
-		//?}
 	}
 
 	private static int drawn(ClientGameTestContext context) {

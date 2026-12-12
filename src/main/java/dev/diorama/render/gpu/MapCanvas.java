@@ -7,16 +7,12 @@ import net.minecraft.resources.Identifier;
 /**
  * Draws the map's own shapes into a GUI frame: quads with float corners and the mod's textures,
  * the fog, mob and player faces. Vanilla GUI draws only take whole-pixel positions, and the map
- * pans smoothly. From 1.21.6 this submits GUI render state; before, it draws straight away. Get
+ * pans smoothly. This submits GUI render state. Get
  * one per draw call; it holds no GPU state. Positions are in the GUI's current pose.
  */
 public interface MapCanvas {
 	static MapCanvas of(GuiGraphicsExtractor graphics) {
-		//? if >=1.21.6 {
 		return new StateCanvas(graphics);
-		//?} else {
-		/*return new ImmediateCanvas(graphics);
-		*///?}
 	}
 
 	/**
@@ -69,9 +65,8 @@ public interface MapCanvas {
 	void rects(MapTexture texture, Sampling sampling, float[] xyz, float[] uvs, int[] colors, int quads);
 
 	/**
-	 * {@link #solids}, for arrays the caller leaves alone until the frame has been drawn: from
-	 * 1.21.6, where the GUI keeps what it is given until the end of the frame, they are kept rather
-	 * than copied. Before, everything draws straight away, so it is {@link #solids}.
+	 * {@link #solids}, for arrays the caller leaves alone until the frame has been drawn: the GUI
+	 * keeps what it is given until the end of the frame, so they are kept rather than copied.
 	 */
 	default void solidsKept(float[] xyz, int[] colors, int quads) {
 		this.solids(xyz, colors, quads);

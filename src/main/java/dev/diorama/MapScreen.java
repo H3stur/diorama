@@ -48,16 +48,10 @@ import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.tooltip.MenuTooltipPositioner;
 import net.minecraft.client.multiplayer.ClientLevel;
-//? if >=1.21.6 {
 import net.minecraft.client.renderer.RenderPipelines;
-//?} else if >=1.21.2 {
-/*import net.minecraft.client.renderer.RenderType;
-*///?}
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
-//? if >=1.21.9 {
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-//?}
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -115,10 +109,6 @@ public final class MapScreen extends Screen {
 	private static final Identifier TAB_HIGHLIGHTED = Identifier.withDefaultNamespace("widget/tab_highlighted");
 	private static final Identifier TAB_SELECTED = Identifier.withDefaultNamespace("widget/tab_selected");
 	private static final Identifier TAB_SELECTED_HIGHLIGHTED = Identifier.withDefaultNamespace("widget/tab_selected_highlighted");
-	//? if <1.21 {
-	/*// 1.20.1's tab buttons draw all four looks from rows of one texture.
-	private static final Identifier TAB_BUTTON = Identifier.withDefaultNamespace("textures/gui/tab_button.png");
-	*///?}
 	private static final Component[] TAB_NAMES = {Component.translatable("diorama.map.surface"), Component.translatable("diorama.map.caves")};
 
 	private final MapViewport viewport = new MapViewport();
@@ -604,13 +594,10 @@ public final class MapScreen extends Screen {
 		}
 	}
 
-	// No blurred, dimmed world behind the map. On 1.20.1 a screen draws no background unless it
-	// asks for one, so there's nothing to turn off.
-	//? if >=1.21 {
+	// No blurred, dimmed world behind the map.
 	@Override
 	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
 	}
-	//?}
 
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
@@ -660,6 +647,9 @@ public final class MapScreen extends Screen {
 		if (!elsewhere && Settings.get().worldBorder != Settings.WorldBorderShown.OFF) {
 			this.worldBorder.draw(graphics, this.font, view, this.minecraft.level, viewer);
 		}
+		if (this.layer == TileKey.SURFACE && Settings.get().borders == Settings.Borders.REGIONS) {
+			this.drawRegionNames(graphics, view, shown);
+		}
 		DrawingStore drawings = DrawingStore.get();
 		if (drawings != null && (this.draw.active() || Settings.get().drawings != Settings.DrawingsShown.OFF)) {
 			this.draw.drawMap(graphics, this.font, view, drawings.shown(this.dimension()), mouseX, mouseY, !this.overControls(mouseX, mouseY));
@@ -696,12 +686,7 @@ public final class MapScreen extends Screen {
 			int avoidX = this.zoomIn.getX() - 3;
 			int avoidTop = this.drawButton.getY() - 2;
 			int avoidBottom = this.recenter.getY() + this.recenter.getHeight() + 2;
-			//? if >=1.21.2 {
 			this.gauge.draw(graphics, this.font, pos.y, this.layer, avoidX, avoidTop, avoidBottom);
-			//?} else {
-			/*// Each fill would be its own draw call otherwise.
-			graphics.drawManaged(() -> this.gauge.draw(graphics, this.font, pos.y, this.layer, avoidX, avoidTop, avoidBottom));
-			*///?}
 		} else {
 			this.gauge.cancel();
 		}
@@ -715,18 +700,7 @@ public final class MapScreen extends Screen {
 				Tip tip = this.controlTooltip(mouseX, mouseY);
 				if (tip != null) {
 					// Placed like a button's own tooltip: below the control, or above where there's no room.
-					//? if >=1.21.6 {
 					graphics.setTooltipForNextFrame(this.font, tip.lines(), new MenuTooltipPositioner(tip.control()), mouseX, mouseY, false);
-					//?} else if >=1.21 {
-					/*this.setTooltipForNextRenderPass(tip.lines(), new MenuTooltipPositioner(tip.control()), false);
-					*///?} else {
-					/*// 1.20.1's positioner takes a widget, of which it reads only the top and height, and
-					// the tabs aren't widgets: a button over the control stands in for it.
-					ScreenRectangle control = tip.control();
-					Button stand = Button.builder(Component.empty(), b -> {
-					}).bounds(control.left(), control.top(), control.width(), control.height()).build();
-					this.setTooltipForNextRenderPass(tip.lines(), new MenuTooltipPositioner(stand), false);
-					*///?}
 				}
 			} else if (hovered != null && hovered.kind() == Radar.Kind.PLAYER) {
 				this.tooltipLines = withClaim(Radar.describe(hovered, viewer), hovered.entity().getBlockX(), hovered.entity().getBlockZ());
@@ -794,31 +768,13 @@ public final class MapScreen extends Screen {
 		}
 		if (this.goOpen && !this.goSuggestions.isEmpty()) {
 			// Over the pins and their names, as the menu is.
-			//? if >=1.21.6 {
 			graphics.nextStratum();
 			this.goSuggestions.draw(graphics, mouseX, mouseY);
-			//?} else {
-			/*graphics.flush();
-			var pose = graphics.pose();
-			pose.pushPose();
-			pose.translate(0, 0, 400);
-			this.goSuggestions.draw(graphics, mouseX, mouseY);
-			pose.popPose();
-			*///?}
 		}
 		if (this.menu != null) {
 			// Over everything drawn so far, text included.
-			//? if >=1.21.6 {
 			graphics.nextStratum();
 			this.menu.draw(graphics, mouseX, mouseY);
-			//?} else {
-			/*graphics.flush();
-			var pose = graphics.pose();
-			pose.pushPose();
-			pose.translate(0, 0, 400);
-			this.menu.draw(graphics, mouseX, mouseY);
-			pose.popPose();
-			*///?}
 		}
 	}
 
@@ -893,9 +849,6 @@ public final class MapScreen extends Screen {
 		return start;
 	}
 
-	// Mouse and key events came as separate numbers before 1.21.9. Each override hands them to a
-	// method below that both versions share.
-	//? if >=1.21.9 {
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
 		this.draw.anyPress(event.x(), event.y());
@@ -929,41 +882,6 @@ public final class MapScreen extends Screen {
 		}
 		return super.keyReleased(event);
 	}
-	//?} else {
-	/*@Override
-	public boolean mouseClicked(double x, double y, int button) {
-		this.draw.anyPress(x, y);
-		return this.goListPressed(x, y, button) || this.boundPressed(button, DioramaClient.WAYPOINT_LIST.matchesMouse(button), DioramaClient.OPEN_MAP.matchesMouse(button), DioramaClient.TOGGLE_DIMENSION.matchesMouse(button), DioramaClient.TURN_MAP.matchesMouse(button))
-			|| this.menuPressed(x, y, button) || this.clicked(super.mouseClicked(x, y, button), x, y, button);
-	}
-
-	@Override
-	public boolean mouseReleased(double x, double y, int button) {
-		return this.released(x, y, button) || super.mouseReleased(x, y, button);
-	}
-
-	@Override
-	public boolean mouseDragged(double x, double y, int button, double dx, double dy) {
-		return this.dragged(x, y, button, dx, dy) || super.mouseDragged(x, y, button, dx, dy);
-	}
-
-	@Override
-	public boolean keyPressed(int key, int scancode, int modifiers) {
-		return this.keyDown(key, DioramaClient.WAYPOINT_LIST.matches(key, scancode), DioramaClient.OPEN_MAP.matches(key, scancode), DioramaClient.TOGGLE_DIMENSION.matches(key, scancode), DioramaClient.TURN_MAP.matches(key, scancode))
-			|| super.keyPressed(key, scancode, modifiers);
-	}
-
-	@Override
-	public boolean keyReleased(int key, int scancode, int modifiers) {
-		if (DioramaClient.TURN_MAP.matches(key, scancode)) {
-			this.turnKeyHeld = false;
-		}
-		if (key == DAY_NIGHT_KEY) {
-			this.dayNightKeyHeld = false;
-		}
-		return super.keyReleased(key, scancode, modifiers);
-	}
-	*///?}
 
 	/**
 	 * A mouse button bound to one of the map's keys, checked before the menu and the widgets as a key
@@ -1461,13 +1379,8 @@ public final class MapScreen extends Screen {
 		return false;
 	}
 
-	// The mouse wheel had only the one axis on 1.20.1.
 	@Override
-	//? if >=1.21 {
 	public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
-	//?} else {
-	/*public boolean mouseScrolled(double x, double y, double scrollY) {
-	*///?}
 		if (this.goOpen && this.goSuggestions.contains(x, y)) {
 			this.goSuggestions.scroll(scrollY > 0 ? -1 : scrollY < 0 ? 1 : 0);
 			return true;
@@ -1758,6 +1671,42 @@ public final class MapScreen extends Screen {
 		return level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z);
 	}
 
+	/**
+	 * The names of the regions the region borders mark, where each is wide enough on screen to
+	 * hold its name; the bigger region's name wins where two would overlap.
+	 */
+	private void drawRegionNames(GuiGraphicsExtractor graphics, MapViewport.View view, MapLevel shown) {
+		ClientLevel level = this.minecraft.level;
+		if (level == null) {
+			return;
+		}
+		long seed = ((dev.diorama.mixin.BiomeManagerAccessor) level.getBiomeManager()).diorama$biomeZoomSeed();
+		List<int[]> taken = new ArrayList<>();
+		for (RegionNames.Label label : RegionNames.of(shown, seed)) {
+			int textWidth = this.font.width(label.name());
+			// About how wide the region is on screen.
+			double across = Math.sqrt(label.cells()) * RegionNames.CELL * view.zoom();
+			if (across < textWidth) {
+				continue;
+			}
+			int x = Math.round(view.screenX(Projection.u(label.x() + 0.5, label.z() + 0.5))) - textWidth / 2;
+			int y = Math.round(view.screenY(Projection.v(label.x() + 0.5, label.y() + 1, label.z() + 0.5))) - 4;
+			if (x + textWidth < view.x() || x > view.x() + view.width() || y + 9 < view.y() || y > view.y() + view.height()) {
+				continue;
+			}
+			int[] box = {x - 4, y - 2, x + textWidth + 4, y + 11};
+			boolean clear = true;
+			for (int[] other : taken) {
+				clear &= box[2] <= other[0] || box[0] >= other[2] || box[3] <= other[1] || box[1] >= other[3];
+			}
+			if (!clear) {
+				continue;
+			}
+			taken.add(box);
+			graphics.text(this.font, label.name(), x, y, 0xF0FFFFFF, true);
+		}
+	}
+
 	/** The mark: a ring with its coordinates under it, fading out at the end of its time. */
 	private void drawGoMark(GuiGraphicsExtractor graphics, MapViewport.View view) {
 		GoMark mark = this.goMark;
@@ -1899,10 +1848,7 @@ public final class MapScreen extends Screen {
 			sprite(graphics, selected ? (hovered ? TAB_SELECTED_HIGHLIGHTED : TAB_SELECTED) : (hovered ? TAB_HIGHLIGHTED : TAB), x, 0, w, h);
 			if (selected) {
 				// The selected tab's sprite is open in the middle; the game puts its menu backdrop there.
-				// 1.20.1's tab texture is filled in, so it needs none.
-				//? if >=1.21 {
 				graphics.fill(x + 2, 2, x + w - 2, h, 0x40000000);
-				//?}
 				int underline = nameWidth - 1;
 				graphics.fill(x + (w - underline) / 2, h - 3, x + (w - underline) / 2 + underline, h - 2, 0xFFFFFFFF);
 			}
@@ -1938,19 +1884,7 @@ public final class MapScreen extends Screen {
 	}
 
 	private static void sprite(GuiGraphicsExtractor graphics, Identifier sprite, int x, int y, int w, int h) {
-		//? if >=1.21.6 {
 		graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, x, y, w, h);
-		//?} else if >=1.21.2 {
-		/*graphics.blitSprite(RenderType::guiTextured, sprite, x, y, w, h);
-		*///?} else if >=1.21 {
-		/*graphics.blitSprite(sprite, x, y, w, h);
-		*///?} else {
-		/*// From 1.20.1's tab texture, one 24 pixel row per state. Its tabs are always 24 tall; these
-		// are shorter, so they take the top h rows and slice only the 2 pixel sides (1.20.1's
-		// nine-slice divides by the bottom border when the height differs, and the tabs have none).
-		int row = sprite == TAB_SELECTED ? 0 : sprite == TAB_SELECTED_HIGHLIGHTED ? 1 : sprite == TAB ? 2 : 3;
-		graphics.blitNineSliced(TAB_BUTTON, x, y, w, h, 2, 2, 2, 0, 130, h, 0, row * 24);
-		*///?}
 	}
 
 	/** The dimension button's face: its icon, or for a modded dimension the first letter of its name. */
@@ -2369,11 +2303,7 @@ public final class MapScreen extends Screen {
 
 	/** A fixed key's name in the player's keyboard layout and language. */
 	private static Component keyName(int key) {
-		//? if >=26.3 {
 		return InputConstants.Type.KEYBOARD.getOrCreate(key).getDisplayName();
-		//?} else {
-		/*return InputConstants.Type.KEYSYM.getOrCreate(key).getDisplayName();
-		*///?}
 	}
 
 	/** For tests on versions without a tick freeze: the map pauses a singleplayer world while it's open. */
@@ -2515,6 +2445,9 @@ public final class MapScreen extends Screen {
 		int bits = 0;
 		if (s.chunkGrid) {
 			bits |= Overlays.CHUNK_WEST | Overlays.CHUNK_NORTH;
+		}
+		if (s.borders != Settings.Borders.OFF) {
+			bits |= Overlays.BIOME_EDGE;
 		}
 		if (s.slimeChunks && session.slimeSeed() != null) {
 			bits |= Overlays.SLIME;

@@ -27,10 +27,10 @@ A minimap and world map for Minecraft that draws your world at an angle, like a 
 
 ## Install
 
-1. Install [Fabric](https://fabricmc.net/use/) with [Fabric API](https://modrinth.com/mod/fabric-api), [NeoForge](https://neoforged.net/), or [Forge](https://files.minecraftforge.net/) for 1.20.1.
-2. Download the Diorama file for your Minecraft version and loader, and put it in your `mods` folder.
+1. Install [NeoForge](https://neoforged.net/) for Minecraft 26.3.
+2. Download Diorama and put it in your `mods` folder.
 
-Diorama runs on Fabric for Minecraft 1.20.1, 1.21 to 1.21.11 and 26.1 to 26.3, and on NeoForge for every version NeoForge has a stable release for: 1.21, 1.21.1, 1.21.3, 1.21.4, 1.21.5, 1.21.8, 1.21.10, 1.21.11, 26.1.2, 26.2 and 26.3. On Forge it runs on 1.20.1, with Forge 47.1 or later.
+Diorama runs on NeoForge for Minecraft 26.3.
 
 Players don't need it on the server. A server can have it too, to draw a map of its world anyone can open in a browser: see [The web map](docs/web-map.md). A Spigot, Paper or Folia server can't run Diorama, but its plugins can still add overlays, markers and radar rules to players' maps: see [Driving Diorama from a server plugin](docs/server-api.md).
 
@@ -53,7 +53,7 @@ The fullscreen map can also show the chunk grid, slime chunks (singleplayer only
 
 ## Settings
 
-Open them with the **Settings** button on the fullscreen map, or from the mod list (Mod Menu on Fabric). They cover the minimap's size, opacity, shape, corner and frame, which mobs the radar shows and how, how waypoints look in the world, and more.
+Open them with the **Settings** button on the fullscreen map, or from the mod list. They cover the minimap's size, opacity, shape, corner and frame, which mobs the radar shows and how, how waypoints look in the world, and more.
 
 - **Slower computer?** Set **Quality** to Fast. The map fills in about four times sooner and the fog is cheaper to draw.
 - **GPU baking** draws the map on your graphics card instead of the processor, so it fills in faster and the game uses less CPU. It's on by default. If your graphics card draws the map differently from the processor, is too slow or crashes, Diorama goes back to the processor by itself and remembers that for this card. You can turn it off in the settings.

@@ -272,6 +272,8 @@ public final class Settings {
 	public int defaultsMoved = 0;
 	public boolean chunkGrid = false;
 	public boolean slimeChunks = false;
+	/** Lines on the map where one biome, or one region of biomes, meets another. */
+	public Borders borders = Borders.OFF;
 	public SpawnSpots spawnSpots = SpawnSpots.OFF;
 	/** Where land claims from FTB Chunks or Open Parties and Claims show, when one is installed. */
 	public ClaimsShown claims = ClaimsShown.ALWAYS;
@@ -455,6 +457,16 @@ public final class Settings {
 		AT_NIGHT_TOO
 	}
 
+	/**
+	 * Which borders the map draws: none, where one biome meets another, or round regions, stretches
+	 * of neighbouring biomes of a family (forests, oceans, mountains...), with a made-up name each.
+	 */
+	public enum Borders {
+		OFF,
+		BIOMES,
+		REGIONS
+	}
+
 	public static Settings get() {
 		if (current == null) {
 			current = load();
@@ -573,6 +585,9 @@ public final class Settings {
 		}
 		if (settings.spawnSpots == null) {
 			settings.spawnSpots = SpawnSpots.OFF;
+		}
+		if (settings.borders == null) {
+			settings.borders = Borders.OFF;
 		}
 		if (settings.minimapCorner == null) {
 			settings.minimapCorner = Corner.TOP_RIGHT;

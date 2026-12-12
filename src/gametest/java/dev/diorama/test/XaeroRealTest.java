@@ -10,10 +10,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
-//? if >=1.21.4 && fabric {
-import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerConnection;
-import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
-//?}
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
@@ -56,76 +52,6 @@ final class XaeroRealTest {
 		context.setScreen(() -> null);
 	}
 
-	//? if >=1.21.4 && fabric {
-	/**
-	 * A server: Xaero's makes waypoints on the first visit, the line comes on the next and its link
-	 * opens the list, and on the visit after that the line doesn't come again, though nothing was
-	 * imported; the list's picker still imports them.
-	 */
-	static void server(ClientGameTestContext context) {
-		requireXaero(context);
-		try (TestDedicatedServerContext server = context.worldBuilder()
-			.setUseConsistentSettings(false)
-			.adjustSettings(s -> s.setSeed("diorama-xaero-real"))
-			.createServer(DioramaClientTest.serverProperties())) {
-			try (TestDedicatedServerConnection connection = server.connect()) {
-				context.waitFor(mc -> MapSession.get() != null && MapSession.get().map().chunkCount() > 50, 2400);
-				String early = context.computeOnClient(XaeroRealTest::noticeLine);
-				if (early != null) {
-					throw new AssertionError("A Xaero's import line before Xaero's had any waypoints: " + early);
-				}
-				makeXaeroWaypoints(context, "server");
-				look(context, "server");
-			}
-			context.runOnClient(mc -> mc.gui.hud.getChat().clearMessages(false));
-			try (TestDedicatedServerConnection connection = server.connect()) {
-				context.waitFor(mc -> MapSession.get() != null && MapSession.get().map().chunkCount() > 50, 2400);
-				followNotice(context, "server", "Xaero's Minimap has waypoints for this server that aren't in Diorama yet. [Import]");
-				String label = context.computeOnClient(mc -> importLabel(mc.gui.screen()));
-				if (!"Import from Xaero's Minimap...".equals(label)) {
-					throw new AssertionError("The link's waypoint list offers " + label);
-				}
-				// The player leaves without importing.
-				context.setScreen(() -> null);
-			}
-			// Shown once per world: not on the next visit, though Xaero's waypoints still aren't
-			// in Diorama. The list still offers them.
-			context.runOnClient(mc -> mc.gui.hud.getChat().clearMessages(false));
-			try (TestDedicatedServerConnection connection = server.connect()) {
-				context.waitFor(mc -> MapSession.get() != null && MapSession.get().map().chunkCount() > 50, 2400);
-				context.waitTicks(200);
-				String again = context.computeOnClient(XaeroRealTest::noticeLine);
-				if (again != null) {
-					throw new AssertionError("The Xaero's import line came again on the next visit: " + again);
-				}
-				String label = context.computeOnClient(mc -> {
-					mc.gui.setScreen(new WaypointListScreen(null));
-					return importLabel(mc.gui.screen());
-				});
-				if (!"Import from Xaero's Minimap...".equals(label)) {
-					throw new AssertionError("On the next visit the waypoint list offers " + label);
-				}
-				context.waitTicks(5);
-				context.runOnClient(mc -> press(button(mc.gui.screen(), label)));
-				context.waitTicks(5);
-				context.takeScreenshot("xaero-real-server-06-picker");
-				context.runOnClient(mc -> {
-					for (var child : mc.gui.screen().children()) {
-						if (child instanceof Button button && button.getMessage().getString().endsWith(": 3 new")) {
-							press(button);
-							return;
-						}
-					}
-					throw new AssertionError("The picker has no world with 3 new waypoints: " + describe(mc.gui.screen()));
-				});
-				context.waitTicks(5);
-				context.takeScreenshot("xaero-real-server-07-imported");
-				assertImported(context);
-				context.setScreen(() -> null);
-			}
-		}
-	}
-	//?}
 
 	/** Waits for the chat line, checks its text, and clicks its link the way a player does. */
 	private static void followNotice(ClientGameTestContext context, String where, String expected) {
@@ -135,7 +61,6 @@ final class XaeroRealTest {
 			throw new AssertionError("The Xaero's import line reads " + line);
 		}
 		context.takeScreenshot("xaero-real-" + where + "-04-chat-line");
-		//? if >=26.3 {
 		// Open chat with T and click [Import] with the mouse.
 		context.getInput().pressKey(InputConstants.KEY_T);
 		context.waitFor(mc -> mc.gui.screen() instanceof net.minecraft.client.gui.screens.ChatScreen, 100);
@@ -148,17 +73,11 @@ final class XaeroRealTest {
 		context.waitTicks(2);
 		context.takeScreenshot("xaero-real-" + where + "-05-chat-open");
 		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
-		//?} else if >=1.21.6 {
-		/*context.runOnClient(mc -> mc.player.connection.sendUnattendedCommand(dev.diorama.waypoint.XaeroNotice.COMMAND.substring(1), null));
-		*///?} else {
-		/*context.runOnClient(mc -> mc.player.connection.sendUnsignedCommand(dev.diorama.waypoint.XaeroNotice.COMMAND.substring(1)));
-		*///?}
 		context.waitFor(mc -> mc.gui.screen() instanceof WaypointListScreen, 200);
 		context.waitTicks(5);
 		context.takeScreenshot("xaero-real-" + where + "-05-link-opened-list");
 	}
 
-	//? if >=26.3 {
 	/** Where on the window, in its pixels, the chat screen has the [Import] link, or null. */
 	private static double[] linkPosition(Minecraft mc) {
 		int height = mc.getWindow().getGuiScaledHeight();
@@ -177,7 +96,6 @@ final class XaeroRealTest {
 		}
 		return null;
 	}
-	//?}
 
 	/** The text of the Xaero's import line in chat, or null if there's none. */
 	private static String noticeLine(Minecraft mc) {
@@ -332,11 +250,7 @@ final class XaeroRealTest {
 	}
 
 	private static void press(Button button) {
-		//? if >=1.21.9 {
 		button.onPress(null);
-		//?} else {
-		/*button.onPress();
-		*///?}
 	}
 
 	private static String files(Path base) {

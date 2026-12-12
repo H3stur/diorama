@@ -63,10 +63,10 @@ jobs:
           distribution: temurin
           java-version: "25"
 
-      # Builds the API jar, checks that 26.3's mod jar carries its classes byte for byte, and
+      # Builds the API jar, checks that the mod jar (NeoForge 26.3) carries its classes byte for byte, and
       # publishes that same jar. The publish task refuses a version pages/maven already has.
       - name: Build, check and publish into gh-pages
-        run: ./gradlew --no-daemon --console=plain :api:build :26.3:checkApiCopy :api:publishApiPublicationToPagesRepository "-PapiRepoDir=$GITHUB_WORKSPACE/pages/maven"
+        run: ./gradlew --no-daemon --console=plain :api:build :26.3-neoforge:checkApiCopy :api:publishApiPublicationToPagesRepository "-PapiRepoDir=$GITHUB_WORKSPACE/pages/maven"
 
       - name: Commit and push gh-pages
         working-directory: pages

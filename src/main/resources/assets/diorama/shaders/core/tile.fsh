@@ -1,7 +1,5 @@
 #version 330
-//? if >=26.3 {
 #extension GL_ARB_separate_shader_objects : require
-//?}
 
 // A map tile shown no larger than its pixels are crisp at. The GPU's own filter blurs here: it
 // blends two mip levels and reads each between its pixels, so a map shrunk to fit looks soft. This
@@ -13,17 +11,10 @@
 uniform sampler2D Sampler0;
 
 // From the fog's vertex shader, which passes both through: the place on the tile, and its tint.
-//? if >=26.3 {
 layout(location = 0) in vec2 maskUv;
 layout(location = 1) in vec4 params;
 
 layout(location = 0) out vec4 fragColor;
-//?} else {
-/*in vec2 maskUv;
-in vec4 params;
-
-out vec4 fragColor;
-*///?}
 
 const float LAST_LEVEL = 5.0;
 

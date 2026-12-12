@@ -4,9 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.diorama.compat.Contraptions;
 import dev.diorama.compat.SubLevels;
 import dev.diorama.craft.Crafts;
-//? if >=1.21.6 {
 import dev.diorama.render.DioramaPipelines;
-//?}
 import dev.diorama.waypoint.Waypoint;
 import dev.diorama.waypoint.WaypointEditScreen;
 import dev.diorama.waypoint.WaypointListScreen;
@@ -19,22 +17,14 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 
 /**
- * What Diorama does on the client, whichever mod loader runs it: its key bindings, and what it does
- * each tick. The loader's entrypoint registers these and hooks up the rest of the mod to the
- * loader's events: {@code dev.diorama.fabric.DioramaFabric} on Fabric, {@code
- * dev.diorama.neoforge.DioramaNeoForge} on NeoForge.
+ * What Diorama does on the client: its key bindings, and what it does each tick. NeoForge's
+ * entrypoint, {@code dev.diorama.neoforge.DioramaNeoForge}, registers these and hooks up the rest
+ * of the mod to NeoForge's events.
  */
 public final class DioramaClient {
-	//? if >=1.21.9 && fabric {
-	public static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(Diorama.id("map"));
-	//?} else if >=1.21.9 {
-	/*// NeoForge constructs mods in parallel and vanilla's category list isn't thread-safe, so there
+	// NeoForge constructs mods in parallel and vanilla's category list isn't thread-safe, so there
 	// DioramaNeoForge registers it through RegisterKeyMappingsEvent instead.
 	public static final KeyMapping.Category CATEGORY = new KeyMapping.Category(Diorama.id("map"));
-	*///?} else {
-	/*// Key categories were bare translation keys; this is the one Category.register makes.
-	public static final String CATEGORY = "key.category.diorama.map";
-	*///?}
 	public static final KeyMapping OPEN_MAP = new KeyMapping("key.diorama.open_map", InputConstants.KEY_M, CATEGORY);
 	public static final KeyMapping NEW_WAYPOINT = new KeyMapping("key.diorama.new_waypoint", InputConstants.KEY_B, CATEGORY);
 	public static final KeyMapping WAYPOINT_LIST = new KeyMapping("key.diorama.waypoints", InputConstants.KEY_U, CATEGORY);
@@ -86,15 +76,7 @@ public final class DioramaClient {
 	public static void init() {
 		Crafts.register(Contraptions::bodies);
 		Crafts.register(SubLevels::bodies);
-		//? if >=1.21.6 {
 		DioramaPipelines.init();
-		//?}
-		//? if fabric {
-		// The settings file sits in the game directory. Fabric calls this from inside Minecraft's
-		// constructor; NeoForge constructs mods before Minecraft exists, so DioramaNeoForge loads them
-		// at client setup instead.
-		Settings.get();
-		//?}
 	}
 
 	/** Called at the end of every client tick. */
@@ -156,11 +138,7 @@ public final class DioramaClient {
 			&& MapSession.turn(1)) {
 			// The minimap may be hidden: say which way the map now looks.
 			Component facing = Component.translatable("diorama.map.facing." + Projection.facing().id());
-			//? if >=26.1 {
 			mc.gui.hud.setOverlayMessage(facing, false);
-			//?} else {
-			/*mc.gui.setOverlayMessage(facing, false);
-			*///?}
 		}
 		turnKeyWasDown = TURN_MAP.isDown();
 		// Presses are taken with the setting off too, so ones made while holding don't count once it goes on.

@@ -19,9 +19,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
-//? if >=1.21.9 {
 import net.minecraft.client.input.MouseButtonEvent;
-//?}
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
@@ -199,15 +197,7 @@ public final class BackupImportScreen extends Screen {
 		} catch (IOException e) {
 			Diorama.LOGGER.warn("Couldn't make {}", folder, e);
 		}
-		//? if >=26.3 {
 		com.mojang.blaze3d.Blaze3D.openPath(folder);
-		//?} else if >=1.21.11 {
-		/*net.minecraft.util.Util.getPlatform().openPath(folder);
-		*///?} else if >=1.21 {
-		/*net.minecraft.Util.getPlatform().openPath(folder);
-		*///?} else {
-		/*net.minecraft.Util.getPlatform().openFile(folder.toFile());
-		*///?}
 	}
 
 	/**
@@ -296,12 +286,7 @@ public final class BackupImportScreen extends Screen {
 		Button confirm = this.confirm;
 		if (confirm != null) {
 			show(confirm, shown && this.armed && !buttons.isEmpty());
-			//? if >=1.21 {
 			confirm.setRectangle(span, 20, right - span, y);
-			//?} else {
-			/*confirm.setWidth(span);
-			confirm.setPosition(right - span, y);
-			*///?}
 		}
 	}
 
@@ -335,23 +320,10 @@ public final class BackupImportScreen extends Screen {
 		return this.scroll + index;
 	}
 
-	//? if >=1.21 {
 	@Override
 	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
 		super.extractBackground(graphics, mouseX, mouseY, a);
-	//?} else {
-	/*@Override
-	public void render(GuiGraphics graphics, int mouseX, int mouseY, float a) {
-		this.drawBackground(graphics);
-		super.render(graphics, mouseX, mouseY, a);
-	}
-
-	private void drawBackground(GuiGraphics graphics) {
-		this.renderBackground(graphics);
-	*///?}
-		//? if >=1.21.6 {
 		graphics.nextStratum();
-		//?}
 		int cx = this.width / 2;
 		int left = cx - LIST_WIDTH / 2;
 		int right = left + LIST_WIDTH;
@@ -413,28 +385,16 @@ public final class BackupImportScreen extends Screen {
 	}
 
 	@Override
-	//? if >=1.21 {
 	public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
-	//?} else {
-	/*public boolean mouseScrolled(double x, double y, double scrollY) {
-	*///?}
 		this.scrollTo(this.scroll - (int) Math.signum(scrollY));
 		return true;
 	}
 
-	//? if >=1.21.9 {
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
 		this.disarmUnless(event.x(), event.y());
 		return super.mouseClicked(event, doubleClick) || this.clicked(event.x(), event.y(), event.button());
 	}
-	//?} else {
-	/*@Override
-	public boolean mouseClicked(double x, double y, int button) {
-		this.disarmUnless(x, y);
-		return super.mouseClicked(x, y, button) || this.clicked(x, y, button);
-	}
-	*///?}
 
 	private void disarmUnless(double x, double y) {
 		Button button = this.confirm;

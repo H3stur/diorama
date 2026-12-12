@@ -21,16 +21,9 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 @Mixin(value = ChatListener.class, priority = 400)
 public abstract class ChatListenerMixin {
 	@ModifyVariable(method = "handleSystemMessage", at = @At("HEAD"), argsOnly = true)
-	//? if >=26.1 {
 	private Component diorama$linkSharedWaypoint(Component content) {
 		return WaypointShare.withAddLinkOnArrival(content);
 	}
-	//?} else {
-	/*// The same method shows a line above the hotbar, where nothing can be clicked.
-	private Component diorama$linkSharedWaypoint(Component content, Component same, boolean overlay) {
-		return overlay ? content : WaypointShare.withAddLinkOnArrival(content);
-	}
-	*///?}
 
 	// What a command like /say sends: a line with a sender and no signature.
 	@ModifyVariable(method = "handleDisguisedChatMessage", at = @At("HEAD"), argsOnly = true)

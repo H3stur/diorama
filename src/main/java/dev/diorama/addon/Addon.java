@@ -29,18 +29,13 @@ import org.jspecify.annotations.Nullable;
  */
 final class Addon implements DioramaApi, Hud {
 	/**
-	 * What reflection and the loaders wrap a constructor's error in, by exact class name, so a
-	 * subclass of one can't stand in for it: {@link #fatal} looks inside these and nothing else.
-	 * Fabric wraps a constructor's error as EntrypointException, around LanguageAdapterException,
-	 * around InvocationTargetException (Fabric Loader 0.19.5, EntrypointContainerImpl and
-	 * DefaultLanguageAdapter).
+	 * What reflection wraps a constructor's error in, by exact class name, so a subclass of one
+	 * can't stand in for it: {@link #fatal} looks inside these and nothing else.
 	 */
 	private static final Set<String> WRAPPERS = Set.of(
 		"java.lang.reflect.InvocationTargetException",
 		"java.lang.ExceptionInInitializerError",
-		"java.lang.reflect.UndeclaredThrowableException",
-		"net.fabricmc.loader.api.EntrypointException",
-		"net.fabricmc.loader.api.LanguageAdapterException");
+		"java.lang.reflect.UndeclaredThrowableException");
 
 	private final String modId;
 	/** The mod's name, as its loader's metadata gives it. */

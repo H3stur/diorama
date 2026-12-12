@@ -42,11 +42,7 @@ final class AtomChatTest {
 		world.getServer().runCommand("tellraw @a \"xaero-waypoint:Dock:D:8:63:9:6:false:0:Internal-overworld-waypoints\"");
 		check(context, "Dock", "8", wrong);
 
-		//? if >=1.21.9 {
 		context.setScreen(() -> new net.minecraft.client.gui.screens.ChatScreen("", false));
-		//?} else {
-		/*context.setScreen(() -> new net.minecraft.client.gui.screens.ChatScreen(""));
-		*///?}
 		context.waitTicks(30);
 		context.takeScreenshot("atomchat-01-chat-open");
 		context.setScreen(() -> null);
@@ -62,11 +58,9 @@ final class AtomChatTest {
 	 * say.
 	 */
 	static void server(ClientGameTestContext context) {
-		//? if !fabric {
-		/*if (true) {
+		if (true) {
 			throw new AssertionError("atomchat-server runs on Fabric nodes: the second player only takes lines to say there");
 		}
-		*///?}
 		if (System.getenv("DIORAMA_REAL_SERVER") == null) {
 			throw new AssertionError("atomchat-server needs a real server: run it with --env DIORAMA_REAL_SERVER=1");
 		}

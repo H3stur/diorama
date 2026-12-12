@@ -505,14 +505,12 @@ public final class WebMap {
 				FoliageColor.init(foliage);
 			}
 		}
-		//? if >=1.21.5 {
 		if (net.minecraft.world.level.DryFoliageColor.get(0.5, 1.0) == 0) {
 			int[] dry = this.table.colourMap(VanillaTable.DRY_FOLIAGE);
 			if (dry != null) {
 				net.minecraft.world.level.DryFoliageColor.init(dry);
 			}
 		}
-		//?}
 	}
 
 	/** When the region files were last looked at between passes. */
@@ -540,19 +538,11 @@ public final class WebMap {
 	}
 
 	boolean serverBehind() {
-		//? if >=1.21 {
 		return this.server.getAverageTickTimeNanos() > SERVER_BEHIND_NANOS;
-		//?} else {
-		/*return this.server.getAverageTickTime() * 1_000_000 > SERVER_BEHIND_NANOS;
-		*///?}
 	}
 
 	double averageTickMs() {
-		//? if >=1.21 {
 		return this.server.getAverageTickTimeNanos() / 1e6;
-		//?} else {
-		/*return this.server.getAverageTickTime();
-		*///?}
 	}
 
 	boolean stopping() {

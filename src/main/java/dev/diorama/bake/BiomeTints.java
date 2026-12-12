@@ -22,12 +22,7 @@ public final class BiomeTints {
 	private static final ColorResolver[] RESOLVERS = {
 		Biome::getGrassColor,
 		(biome, x, z) -> biome.getFoliageColor(),
-		//? if >=1.21.5 {
 		(biome, x, z) -> biome.getDryFoliageColor(),
-		//?} else {
-		/*// Dry foliage (leaf litter) came in 1.21.5; nothing reads this slot before.
-		(biome, x, z) -> biome.getFoliageColor(),
-		*///?}
 		(biome, x, z) -> biome.getWaterColor(),
 	};
 	private static final int WATER = 3;
@@ -134,12 +129,7 @@ public final class BiomeTints {
 				}
 				int i = (z << 4) | x;
 				for (int r = 0; r < RESOLVERS.length; r++) {
-					//? if >=1.21 {
 					colors[r][i] = ARGB.color(red[r] / count, green[r] / count, blue[r] / count) & 0xFFFFFF;
-					//?} else {
-					/*// There was no colour without alpha yet; the alpha is masked off anyway.
-					colors[r][i] = ARGB.color(255, red[r] / count, green[r] / count, blue[r] / count) & 0xFFFFFF;
-					*///?}
 				}
 			}
 		}

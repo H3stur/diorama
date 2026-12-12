@@ -1,7 +1,5 @@
 #version 330
-//? if >=26.3 {
 #extension GL_ARB_separate_shader_objects : require
-//?}
 
 // A map tile at night that has block light on it: the day picture dimmed toward moonlight, with a
 // warm glow over it where torches, lamps and lava light the ground. Tiles with no light at night
@@ -17,17 +15,10 @@ uniform sampler2D Sampler1;
 // how far into the night it is in red (0 day to 1 night), 1 in green to keep magnified pixels
 // crisp (else each screen pixel averages the tile's under it, as tile.fsh does), and the map's
 // opacity in alpha.
-//? if >=26.3 {
 layout(location = 0) in vec2 maskUv;
 layout(location = 1) in vec4 params;
 
 layout(location = 0) out vec4 fragColor;
-//?} else {
-/*in vec2 maskUv;
-in vec4 params;
-
-out vec4 fragColor;
-*///?}
 
 const float LAST_LEVEL = 5.0;
 const vec3 MOON = vec3(0.27, 0.33, 0.49);

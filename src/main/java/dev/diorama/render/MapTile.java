@@ -31,6 +31,8 @@ public final class MapTile {
 	final GroundPaint claims = new GroundPaint("diorama claims");
 	/** A server plugin's overlays drawn over the tile ({@link dev.diorama.serverapi.ServerOverlays}). */
 	final GroundPaint serverOverlays = new GroundPaint("diorama server overlays");
+	/** Biome or region borders drawn over the tile where its bake didn't draw them. */
+	final GroundPaint borders = new GroundPaint("diorama borders");
 	/** Goes up whenever the tile's pixels change, as the ground claims and overlays are painted on may move. */
 	int pixelsRevision;
 	/** The ground under the tile's pixels, for lights and crafts; see {@link MapLevel#surface}. */
@@ -216,18 +218,56 @@ public final class MapTile {
 
 	private void drawOverlay(int x0, int y0, int edge) {
 		int size = Projection.TILE_PIXELS;
+		boolean biomes = (this.overlayShown & Overlays.BIOME_EDGE) != 0;
+		if (biomes && edge < size) {
+			// A biome border widens a pixel each way, so redraw the pixels round the patch too.
+			x0 = Math.max(0, Math.min(x0 - 1, size - edge - 2));
+			y0 = Math.max(0, Math.min(y0 - 1, size - edge - 2));
+			edge += 2;
+		}
 		int[] pixels = new int[edge * edge];
 		for (int y = 0; y < edge; y++) {
 			for (int x = 0; x < edge; x++) {
-				pixels[y * edge + x] = overlayColor(this.info[(y0 + y) * size + x0 + x], this.overlayShown);
+				int px = x0 + x;
+				int py = y0 + y;
+				int bits = this.info[py * size + px];
+				if (biomes && (bits & Overlays.BIOME_EDGE) == 0 && this.nearBiomeEdge(px, py)) {
+					bits |= Overlays.BIOME_EDGE;
+				}
+				pixels[y * edge + x] = overlayColor(bits, this.overlayShown);
 			}
 		}
 		this.overlay.write(0, x0, y0, edge, pixels);
 	}
 
-	/** ABGR colour of one overlay pixel: slime chunks tinted green, spawn spots red or yellow, chunk lines white. */
+	/**
+	 * Whether a pixel next to this one, diagonals too, is on a biome border. The bake marks the
+	 * border only where a block's edge shows, so a jagged border stepping from one block's side
+	 * to the next one's top meets at a corner; widening it joins those up into one line.
+	 */
+	private boolean nearBiomeEdge(int px, int py) {
+		int size = Projection.TILE_PIXELS;
+		for (int dy = -1; dy <= 1; dy++) {
+			int y = py + dy;
+			if (y < 0 || y >= size) {
+				continue;
+			}
+			for (int dx = -1; dx <= 1; dx++) {
+				int x = px + dx;
+				if (x >= 0 && x < size && (this.info[y * size + x] & Overlays.BIOME_EDGE) != 0) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	/** ABGR colour of one overlay pixel: slime chunks tinted green, spawn spots red or yellow, chunk lines and biome borders white. */
 	static int overlayColor(int bits, int shown) {
 		bits &= shown;
+		if ((bits & Overlays.BIOME_EDGE) != 0) {
+			return 0xE6FFFFFF;
+		}
 		if ((bits & (Overlays.CHUNK_WEST | Overlays.CHUNK_NORTH)) != 0) {
 			return 0xA0FFFFFF;
 		}
@@ -282,6 +322,11 @@ public final class MapTile {
 				this.texture = null;
 			}
 		}
+	}
+
+	/** Whether the tile's bake recorded what the overlays draw: one baked from its chunks with overlays on, not one read from the save. */
+	public boolean hasOverlayInfo() {
+		return this.info != null;
 	}
 
 	/** The land claims drawn over the tile, or null for none. */
@@ -348,6 +393,8 @@ public final class MapTile {
 		this.claims.painted = null;
 		this.serverOverlays.close();
 		this.serverOverlays.painted = null;
+		this.borders.close();
+		this.borders.painted = null;
 		if (this.overlay != null) {
 			this.overlay.close();
 			this.overlay = null;

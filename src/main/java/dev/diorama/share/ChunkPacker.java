@@ -23,10 +23,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.PalettedContainer;
 import org.jspecify.annotations.Nullable;
-//? if <1.21.2 {
-/*import net.minecraft.core.BlockPos;
-import net.minecraft.world.level.EmptyBlockGetter;
-*///?}
 
 /**
  * Packs a chunk for a player's shared map: only the sections the view from the sky can reach, from
@@ -289,11 +285,7 @@ final class ChunkPacker {
 	private boolean opaque(BlockState state) {
 		Boolean known = this.opaque.get(state);
 		if (known == null) {
-			//? if >=1.21.2 {
 			known = state.isSolidRender();
-			//?} else {
-			/*known = state.isSolidRender(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
-			*///?}
 			this.opaque.put(state, known);
 		}
 		return known;

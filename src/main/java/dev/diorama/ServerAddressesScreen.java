@@ -12,9 +12,7 @@ import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
-//? if >=1.21.9 {
 import net.minecraft.client.input.MouseButtonEvent;
-//?}
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
@@ -158,24 +156,11 @@ public final class ServerAddressesScreen extends Screen {
 		return this.scroll + index;
 	}
 
-	//? if >=1.21 {
 	@Override
 	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
 		super.extractBackground(graphics, mouseX, mouseY, a);
-	//?} else {
-	/*@Override
-	public void render(GuiGraphics graphics, int mouseX, int mouseY, float a) {
-		this.drawBackground(graphics);
-		super.render(graphics, mouseX, mouseY, a);
-	}
-
-	private void drawBackground(GuiGraphics graphics) {
-		this.renderBackground(graphics);
-	*///?}
 		// Drawn with the background, so the button goes on top of it, as in the Maps screen.
-		//? if >=1.21.6 {
 		graphics.nextStratum();
-		//?}
 		int cx = this.width / 2;
 		int left = cx - LIST_WIDTH / 2;
 		int right = left + LIST_WIDTH;
@@ -229,29 +214,16 @@ public final class ServerAddressesScreen extends Screen {
 		return this.font.plainSubstrByWidth(text, Math.max(0, width - this.font.width(ellipsis))) + ellipsis;
 	}
 
-	// The mouse wheel had only the one axis on 1.20.1.
 	@Override
-	//? if >=1.21 {
 	public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
-	//?} else {
-	/*public boolean mouseScrolled(double x, double y, double scrollY) {
-	*///?}
 		this.scrollTo(this.scroll - (int) Math.signum(scrollY));
 		return true;
 	}
 
-	// Mouse events came as separate numbers before 1.21.9.
-	//? if >=1.21.9 {
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
 		return super.mouseClicked(event, doubleClick) || this.clicked(event.x(), event.y(), event.button());
 	}
-	//?} else {
-	/*@Override
-	public boolean mouseClicked(double x, double y, int button) {
-		return super.mouseClicked(x, y, button) || this.clicked(x, y, button);
-	}
-	*///?}
 
 	/** A click no widget took: a row is selected, a second click uses it. */
 	private boolean clicked(double x, double y, int button) {

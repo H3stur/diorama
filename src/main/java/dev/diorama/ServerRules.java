@@ -138,11 +138,7 @@ public final class ServerRules {
 			: mc.hasSingleplayerServer() ? "diorama.map_off.here_file" : "diorama.map_off.here_server");
 		lastMapOffMessage = message.getString();
 		mapOffMessages++;
-		//? if >=26.1 {
 		mc.gui.hud.setOverlayMessage(message, false);
-		//?} else {
-		/*mc.gui.setOverlayMessage(message, false);
-		*///?}
 		return true;
 	}
 

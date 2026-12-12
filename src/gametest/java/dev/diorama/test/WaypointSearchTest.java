@@ -169,11 +169,7 @@ final class WaypointSearchTest {
 	private static void scroll(ClientGameTestContext context, int direction) {
 		for (int i = 0; i < 12; i++) {
 			context.runOnClient(mc -> {
-				//? if >=1.21 {
 				mc.gui.screen().mouseScrolled(mc.gui.screen().width / 2.0, 120, 0, direction);
-				//?} else {
-				/*mc.gui.screen().mouseScrolled(mc.gui.screen().width / 2.0, 120, direction);
-				*///?}
 			});
 		}
 		context.waitTicks(2);

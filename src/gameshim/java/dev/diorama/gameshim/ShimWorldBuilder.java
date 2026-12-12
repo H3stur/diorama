@@ -11,9 +11,6 @@ import net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldBuilder;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.LevelLoadingScreen;
-//? if <1.21.9 {
-/*import net.minecraft.client.gui.screens.ReceivingLevelScreen;
-*///?}
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
@@ -21,11 +18,7 @@ import net.minecraft.client.gui.screens.BackupConfirmScreen;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.MinecraftServer;
-//? if >=1.21.11 {
 import net.minecraft.world.level.gamerules.GameRules;
-//?} else {
-/*import net.minecraft.world.level.GameRules;
-*///?}
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 
 /** Creates a world the way Fabric API's TestWorldBuilderImpl does: through the Create World screen. */
@@ -59,11 +52,7 @@ final class ShimWorldBuilder implements TestWorldBuilder {
 		checkNoWorld(context, "create a world");
 		Path saveDirectory = context.computeOnClient(minecraft -> {
 			Screen oldScreen = minecraft.gui.screen();
-			//? if >=1.21.9 {
 			CreateWorldScreen.openFresh(minecraft, () -> minecraft.gui.setScreen(oldScreen));
-			//?} else {
-			/*CreateWorldScreen.openFresh(minecraft, oldScreen);
-			*///?}
 			if (!(minecraft.gui.screen() instanceof CreateWorldScreen screen)) {
 				throw new AssertionError("CreateWorldScreen.openFresh did not open the Create World screen");
 			}
@@ -89,21 +78,11 @@ final class ShimWorldBuilder implements TestWorldBuilder {
 			settings.getSettings().worldgenLoadContext().lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT)));
 		settings.setSeed("1");
 		settings.setGenerateStructures(false);
-		//? if >=26.1 {
 		settings.getGameRules().set(GameRules.ADVANCE_TIME, false, null);
 		settings.getGameRules().set(GameRules.ADVANCE_WEATHER, false, null);
 		settings.getGameRules().set(GameRules.SPAWN_MOBS, false, null);
 		// Fabric's runner adds this one from 26.1.
 		settings.getGameRules().set(GameRules.RESPAWN_RADIUS, 0, null);
-		//?} else if >=1.21.11 {
-		/*settings.getGameRules().set(GameRules.ADVANCE_TIME, false, null);
-		settings.getGameRules().set(GameRules.ADVANCE_WEATHER, false, null);
-		settings.getGameRules().set(GameRules.SPAWN_MOBS, false, null);
-		*///?} else {
-		/*settings.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, null);
-		settings.getGameRules().getRule(GameRules.RULE_WEATHER_CYCLE).set(false, null);
-		settings.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
-		*///?}
 	}
 
 	static void checkNoWorld(ShimContext context, String action) {
@@ -143,12 +122,8 @@ final class ShimWorldBuilder implements TestWorldBuilder {
 
 	private static boolean isWorldLoaded(Minecraft minecraft) {
 		Screen screen = minecraft.gui.screen();
-		//? if >=1.21.9 {
 		// The loading screen also waits for the world to arrive from the server.
 		boolean loading = screen instanceof LevelLoadingScreen;
-		//?} else {
-		/*boolean loading = screen instanceof LevelLoadingScreen || screen instanceof ReceivingLevelScreen;
-		*///?}
 		return minecraft.level != null && minecraft.player != null && !loading;
 	}
 

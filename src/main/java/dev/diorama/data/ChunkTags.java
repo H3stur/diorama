@@ -23,8 +23,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Reads a chunk as the save stores it, which has stayed the same from 1.18 on, with the game's own
- * codecs rather than its chunk loader: that one builds a whole chunk and, before 1.21.2, starts on
- * its light and points of interest as it goes. The world's save in singleplayer ({@link SavedChunks})
+ * codecs rather than its chunk loader, which builds a whole chunk. The world's save in singleplayer ({@link SavedChunks})
  * and the chunks a server shares both come this way. No client classes, so the server half uses it
  * too. It keeps nothing between reads, so threads can share one.
  */
@@ -47,20 +46,8 @@ public final class ChunkTags {
 	public ChunkTags(Level level, boolean withLight) {
 		this.level = level;
 		this.withLight = withLight;
-		//? if >=1.21.9 {
 		this.blockStates = level.palettedContainerFactory().blockStatesContainerCodec();
 		this.biomes = level.palettedContainerFactory().biomeContainerCodec();
-		//?} else {
-		/*this.blockStates = PalettedContainer.codecRW(Block.BLOCK_STATE_REGISTRY, BlockState.CODEC, PalettedContainer.Strategy.SECTION_STATES, Blocks.AIR.defaultBlockState());
-		//? if >=1.21.2 {
-		net.minecraft.core.Registry<Biome> registry = level.registryAccess().lookupOrThrow(Registries.BIOME);
-		Holder<Biome> plains = registry.getOrThrow(Biomes.PLAINS);
-		//?} else {
-		net.minecraft.core.Registry<Biome> registry = level.registryAccess().registryOrThrow(Registries.BIOME);
-		Holder<Biome> plains = registry.getHolderOrThrow(Biomes.PLAINS);
-		//?}
-		this.biomes = PalettedContainer.codecRO(registry.asHolderIdMap(), registry.holderByNameCodec(), PalettedContainer.Strategy.SECTION_BIOMES, plains);
-		*///?}
 		this.heightBits = Mth.ceillog2(level.getHeight() + 1);
 	}
 
@@ -240,10 +227,6 @@ public final class ChunkTags {
 
 	/** This version's chunk data version: older chunks need upgrading before their fields mean what they say. */
 	public static int dataVersion() {
-		//? if >=1.21.6 {
 		return SharedConstants.getCurrentVersion().dataVersion().version();
-		//?} else {
-		/*return SharedConstants.getCurrentVersion().getDataVersion().getVersion();
-		*///?}
 	}
 }

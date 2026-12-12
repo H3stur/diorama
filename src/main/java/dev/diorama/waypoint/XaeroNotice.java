@@ -76,11 +76,7 @@ public final class XaeroNotice {
 			// Shown anyway; it comes again on the next visit.
 			Diorama.LOGGER.warn("Couldn't note that the Xaero's import was offered for {}", key, e);
 		}
-		//? if >=26.1 {
 		mc.gui.hud.getChat().addClientSystemMessage(message);
-		//?} else {
-		/*mc.gui.getChat().addMessage(message);
-		*///?}
 	}
 
 	/** The chat line for what Xaero's has, or null when the waypoint list wouldn't offer an import either. */

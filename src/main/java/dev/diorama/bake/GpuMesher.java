@@ -50,6 +50,12 @@ public final class GpuMesher {
 	public static final int SPAWN_ANY_TIME = 128;
 	/** A water surface: the sky pass reads its light over the top of the cell it entered. */
 	public static final int WATER_FACE = 256;
+	/**
+	 * The lowest of sixteen bits, BiomeEdges' mask for the face, from which the GPU marks
+	 * {@link Overlays#BIOME_EDGE}. The GPU's face record has room for only the twelve flags below
+	 * it, so GpuTileBaker moves the mask into the haze's spare top bytes, a row of four in each.
+	 */
+	public static final int BIOME_SHIFT = 12;
 
 	private static final byte NO_WATER = 0;
 	private static final byte SEEN_WATER = 1;
@@ -259,6 +265,8 @@ public final class GpuMesher {
 		/** What to record for the overlays, or null for nothing. */
 		public @Nullable Overlays overlays;
 		private final java.util.Map<Long, Boolean> slimeChunks = new java.util.HashMap<>();
+		/** For {@link Overlays#biomeBorders}, made on first use. */
+		private @Nullable BiomeEdges biomeEdges;
 
 		Mesh(TileKey key, int topY, int minY, double sin, double cos, boolean lit, boolean cave, boolean empty) {
 			this.opaque = new Quads();
@@ -1516,6 +1524,12 @@ public final class GpuMesher {
 				flags |= SLIME;
 			}
 		}
+		if (overlays.biomeBorders()) {
+			if (mesh.biomeEdges == null) {
+				mesh.biomeEdges = new BiomeEdges(reader, looks, overlays.regionBorders());
+			}
+			flags |= mesh.biomeEdges.mask(x, y, z, top) << BIOME_SHIFT;
+		}
 		// A dot in the middle of each top face a monster could spawn on, by the tracer's rule.
 		if (overlays.spawnSpots() && top && looks.spawnOn[id]) {
 			int feet = reader.state(x, y + 1, z);
@@ -1794,7 +1808,7 @@ public final class GpuMesher {
 			double y = quads.get(i + 1);
 			double z = quads.get(i + 2);
 			// A branch, not a boolean: Java 21.0.8 and older can crash compiling `face == TOP` kept as
-			// a value (JDK-8358534), and Minecraft's launcher gives 1.20.5 to 1.21.11 Java 21.0.7.
+			// a value (JDK-8358534).
 			if (quads.get(i + 3) == TOP) {
 				y += y1;
 				z += (z0 + z1) / 2;

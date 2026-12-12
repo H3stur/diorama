@@ -16,11 +16,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
-//? if fabric {
-import net.fabricmc.loader.api.FabricLoader;
-//?} else {
-/*import net.neoforged.fml.ModList;
-*///?}
+import net.neoforged.fml.ModList;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -128,11 +124,7 @@ public final class Waystones {
 	}
 
 	private static boolean installed() {
-		//? if fabric {
-		return FabricLoader.getInstance().isModLoaded("waystones");
-		//?} else {
-		/*return ModList.get().isLoaded("waystones");
-		*///?}
+		return ModList.get().isLoaded("waystones");
 	}
 
 	/** The first of these classes in Waystones' API package that this version has. */
@@ -387,7 +379,7 @@ public final class Waystones {
 	/**
 	 * Calls the first of these no-argument methods the object has, looked up on Waystones' API
 	 * types rather than the object's own class, which may not be public. The names are Waystones'
-	 * own, which a Fabric install leaves as they are.
+	 * own.
 	 */
 	private static Object get(Object target, String... names) throws ReflectiveOperationException {
 		Method method = find(target, names);

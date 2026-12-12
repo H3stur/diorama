@@ -6,10 +6,6 @@ import dev.diorama.MapSession;
 import dev.diorama.Projection;
 import dev.diorama.bake.TileKey;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
-//? if >=1.21.4 && fabric {
-import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerConnection;
-import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
-//?}
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
@@ -34,102 +30,6 @@ final class UnsentChunksTest {
 	private UnsentChunksTest() {
 	}
 
-	//? if >=1.21.4 && fabric {
-	static void run(ClientGameTestContext context) {
-		java.util.Properties properties = DioramaClientTest.serverProperties();
-		properties.setProperty("view-distance", "4");
-		properties.setProperty("simulation-distance", "4");
-		try (TestDedicatedServerContext server = context.worldBuilder()
-			.setUseConsistentSettings(false)
-			.adjustSettings(s -> s.setSeed("diorama-unsent"))
-			.createServer(properties)) {
-			server.runCommand("time set noon");
-			server.runCommand("weather clear");
-			int x0 = 8;
-			int z0 = 8;
-			int ground = Integer.MIN_VALUE;
-			for (int dx = -1; dx <= SIZE; dx++) {
-				for (int dz = -1; dz <= SIZE; dz++) {
-					ground = Math.max(ground, surface(server, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x0 + dx, z0 + dz));
-				}
-			}
-			int roofY = ground + WALL;
-			int midX = x0 + SIZE / 2;
-			int midZ = z0 + SIZE / 2;
-			// Beside the house in the same tile, out of its light, and far above it: every ray of the
-			// tile starts up there.
-			int pillarX = midX + 20;
-			int pillarZ = midZ - 40;
-			int pillarFoot = surface(server, Heightmap.Types.WORLD_SURFACE, pillarX, pillarZ);
-			int siteFloor = ground;
-			// Set here rather than with fill, which refuses chunks nobody is near.
-			server.runOnServer(s -> {
-				var level = s.overworld();
-				for (int y = pillarFoot; y <= roofY + 100; y++) {
-					for (int i = 0; i < 4; i++) {
-						level.setBlockAndUpdate(new BlockPos(pillarX + (i & 1), y, pillarZ + (i >> 1)), Blocks.STONE.defaultBlockState());
-					}
-				}
-				for (int x = x0 - 1; x <= x0 + SIZE; x++) {
-					for (int z = z0 - 1; z <= z0 + SIZE; z++) {
-						for (int y = siteFloor; y <= roofY + 12; y++) {
-							level.setBlockAndUpdate(new BlockPos(x, y, z), Blocks.AIR.defaultBlockState());
-						}
-					}
-				}
-			});
-			int before;
-			try (TestDedicatedServerConnection connection = server.connect()) {
-				// South of the site, with every chunk the rays cross sent: the ground gets mapped.
-				teleport(server, midX, midZ + 48);
-				waitForMap(context);
-				before = roofPixel(context, midX, roofY, midZ);
-				// North of it, where the player leaves, so the next session starts there.
-				teleport(server, midX, midZ - 32);
-				waitForMap(context);
-			}
-			try (TestDedicatedServerConnection connection = server.connect()) {
-				// A new session north of the site: the chunks south of it never arrive.
-				waitForMap(context);
-				// Where the rays down to the roof start, at the pillar's height.
-				int startChunkZ = (int) Math.floor(midZ + 100 * Projection.cos() / Projection.sin()) >> 4;
-				boolean sent = context.computeOnClient(mc -> mc.level.getChunkSource().getChunk(midX >> 4, startChunkZ, ChunkStatus.FULL, false) != null);
-				if (sent) {
-					throw new AssertionError("The chunk the roof's rays start in was sent: the test no longer stands for #272");
-				}
-				server.runCommand("fill " + x0 + " " + ground + " " + z0 + " " + (x0 + SIZE - 1) + " " + roofY + " " + (z0 + SIZE - 1) + " red_concrete");
-				context.waitTicks(100);
-				DioramaClientTest.settle(context, 20);
-				int after = roofPixel(context, midX, roofY, midZ);
-				for (int i = 0; i < 60 && !red(after); i++) {
-					context.waitTicks(20);
-					after = roofPixel(context, midX, roofY, midZ);
-				}
-				Diorama.LOGGER.info("unsent-chunks: roof spot {} before the house, {} after", String.format("%08x", before), String.format("%08x", after));
-				context.setScreen(MapScreen::new);
-				context.runOnClient(mc -> ((MapScreen) mc.gui.screen()).lookAt(Projection.u(midX + 0.5, midZ + 0.5),
-					Projection.v(midX + 0.5, roofY + 1, midZ + 0.5), 2, TileKey.SURFACE));
-				DioramaClientTest.settle(context, 40);
-				context.takeScreenshot("unsent-chunks");
-				context.setScreen(() -> null);
-				if (!red(after)) {
-					throw new AssertionError("A house built where the map's rays cross chunks the server hasn't sent didn't reach the map: the roof shows "
-						+ String.format("%08x", after) + ", the ground before it " + String.format("%08x", before));
-				}
-			}
-		}
-	}
-
-	private static void teleport(TestDedicatedServerContext server, int x, int z) {
-		server.runCommand("tp @a " + x + " " + surface(server, Heightmap.Types.MOTION_BLOCKING, x, z) + " " + z);
-	}
-
-	/** The first open y above a column, generating its chunk if it has to. */
-	private static int surface(TestDedicatedServerContext server, Heightmap.Types type, int x, int z) {
-		return server.computeOnServer(s -> s.overworld().getChunk(x >> 4, z >> 4).getHeight(type, x & 15, z & 15) + 1);
-	}
-
-	//?}
 
 	private static void waitForMap(ClientGameTestContext context) {
 		context.waitFor(mc -> MapSession.get() != null && MapSession.get().map().chunkCount() > 60, 2400);

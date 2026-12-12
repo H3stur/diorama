@@ -19,7 +19,6 @@
  * implementation is in dev.diorama.gameshim. See NOTICE.
  */
 
-//? if >=26.2 {
 package net.fabricmc.fabric.api.client.gametest.v1.context;
 
 // The client's connection to a dedicated server, as its own type from 26.2. The whole file is a
@@ -28,4 +27,3 @@ public interface TestDedicatedServerConnection extends TestServerConnection, Aut
 	@Override
 	void close();
 }
-//?}

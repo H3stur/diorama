@@ -8,11 +8,7 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.Optional;
-//? if fabric {
-import net.fabricmc.loader.api.FabricLoader;
-//?} else {
-/*import net.neoforged.fml.ModList;
-*///?}
+import net.neoforged.fml.ModList;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.TextColor;
@@ -75,11 +71,7 @@ public final class MineColonies {
 	}
 
 	public static boolean installed() {
-		//? if fabric {
-		return FabricLoader.getInstance().isModLoaded("minecolonies");
-		//?} else {
-		/*return ModList.get().isLoaded("minecolonies");
-		*///?}
+		return ModList.get().isLoaded("minecolonies");
 	}
 
 	/** Whether colonies' land can be read: MineColonies is installed and everything was found. */

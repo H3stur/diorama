@@ -273,11 +273,7 @@ final class ChunkyBorderTest {
 
 	/** On NeoForge, whether the server agreed it sends on the channel, which its add-on asks before it sends. */
 	private static String listening(ClientGameTestContext context) {
-		//? if neoforge {
-		/*return "; the server " + (context.computeOnClient(mc -> mc.getConnection() != null && mc.getConnection().hasChannel(ChunkyBorders.CHANNEL)) ? "has" : "hasn't") + " the channel";
-		*///?} else {
-		return "";
-		//?}
+		return "; the server " + (context.computeOnClient(mc -> mc.getConnection() != null && mc.getConnection().hasChannel(ChunkyBorders.CHANNEL)) ? "has" : "hasn't") + " the channel";
 	}
 
 	private static String describe(ChunkyBorder.Shape shape) {

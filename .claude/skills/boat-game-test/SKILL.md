@@ -1,13 +1,13 @@
 ---
 name: boat-game-test
-description: Run Diorama's client game tests on boat.dev VMs. The default for every game test that doesn't need this PC's GPU or desktop (does it pass, do the screenshots show the right thing), on one version or several.
+description: Run Diorama's client game tests on boat.dev VMs. The default for every game test that doesn't need this PC's GPU or desktop (does it pass, do the screenshots show the right thing).
 ---
 
 # Game tests on boat.dev
 
 A boat.dev VM has no GPU: Minecraft renders with OpenGL on the CPU, through Mesa. Tests pass the same way and screenshots show the same scenes, only slower than on Dara's PC. That makes it the place for functional checks and the wrong place for anything about the GPU:
 
-- **boat.dev**: a feature works, a screenshot shows what it should, a fix holds on other versions.
+- **boat.dev**: a feature works, a screenshot shows what it should.
 - **This PC, under the Minecraft lock**: fps, frame time and bake-speed measurements, GPU bake (`DIORAMA_GPU_BAKE`), pixel-for-pixel comparisons against an RTX image, modded installs, and anything driven on the desktop. A `--shared` run here has to say why with `--needs-pc '<why>'`.
 
 ## Run
@@ -19,7 +19,7 @@ A boat.dev VM has no GPU: Minecraft renders with OpenGL on the CPU, through Mesa
    python .claude/skills/boat-game-test/boat_run.py <node[,node...]> --tests <section,section>
    ```
 
-   `<node>` is a folder in `versions/`: `26.3`, `1.21.11`, `26.3-neoforge`, ... Pass game environment variables with `--env DIORAMA_GIF=1`. Run it in the foreground with a 2-hour timeout (`timeout: 7200000`): the tests stop at 90 min and the script's own work at 105, which leaves the rest for deleting the VMs. Every VM also has a 2-hour lifetime on boat.dev's side, which catches what a killed script leaves.
+   `<node>` is a folder in `versions/`, and there is one: `26.3-neoforge` (Diorama is built for NeoForge 26.3 only). Pass game environment variables with `--env DIORAMA_GIF=1`. Run it in the foreground with a 2-hour timeout (`timeout: 7200000`): the tests stop at 90 min and the script's own work at 105, which leaves the rest for deleting the VMs. Every VM also has a 2-hour lifetime on boat.dev's side, which catches what a killed script leaves.
 3. Open the screenshots it lists (`build/boat-runs/<time>-<node>/screenshots/`) and look at them. A pass with the wrong picture is still a failure. On a failure the script prints the assertion; `gradle.log` and `latest.log` in the same folder have the rest. The `time:` line says where the run's minutes went (VM, push, Gradle, game start, world, map warm-up, tests).
 4. Read the end of the output. Every VM of the run is named with the prefix the script prints first (`diorama-test-<random>-`); at the end it deletes every VM with that prefix and says which are left. A `!!` line names one that needs you, with the command. `keeping VM` means the tests ran but their results couldn't be fetched, so the VM is stopped with them on it; fetch and delete it. Leave every VM that isn't yours alone: they belong to other agents.
 
@@ -32,12 +32,12 @@ Done when every node exits 0, you've seen the screenshots for the sections you c
 A test section for another mod (`opac-claims`, `minecolonies`, `waystones`, ...) needs that mod's release jar in the game. `--mods` installs them, the way each loader needs:
 
 ```
-python .claude/skills/boat-game-test/boat_run.py 26.3,1.21.1,1.21.1-neoforge --tests opac-claims --mods opac
+python .claude/skills/boat-game-test/boat_run.py 26.3-neoforge --tests opac-claims --mods opac
 ```
 
 `--mods` takes one or more of these, comma-separated:
 
-- **A list by name**: `opac` is `mods/opac.txt` beside this file, one `<node> <url>` line per jar. The VM downloads them and keeps them for its next runs. Use this for anything a later task will run again, and commit the list: add the mod's own dependencies as lines too (Fabric API is already there), and take the URLs from Modrinth's or CurseForge's file page for the node's Minecraft version and loader.
+- **A list by name**: `opac` is `mods/opac.txt` beside this file, one `<node> <url>` line per jar. The VM downloads them and keeps them for its next runs. Use this for anything a later task will run again, and commit the list: add the mod's own dependencies as lines too, and take the URLs from Modrinth's or CurseForge's file page for NeoForge 26.3. Lines for other nodes are left from when Diorama built for more versions; they're never used.
 - **A folder, a jar or a URL**, for a one-off: a folder's `<node>/` subfolder is used when it has one, else the jars in it, for every node of the run. Jars on this PC are uploaded each run. Keep them outside the repo, or untracked: other mods' jars are never committed.
 
 A node the list has no line for stops the script before any VM starts.
@@ -45,29 +45,22 @@ A node the list has no line for stops the script before any VM starts.
 With `--env DIORAMA_REAL_SERVER=1`, the real server gets the same jars in its `mods` folder (`real_server.sh` copies them from `REAL_SERVER_MODS`, which `sandbox.sh` sets), so a mod that has to be on both sides, such as a claims mod, runs on both. Only mods that load on a dedicated server belong in such a run: a client-only one in the list would stop the server from starting.
 
 ```
-python .claude/skills/boat-game-test/boat_run.py 1.21.1 --tests web-map-claims --mods ftb --env DIORAMA_REAL_SERVER=1 --type large
+python .claude/skills/boat-game-test/boat_run.py 26.3-neoforge --tests web-map-claims --mods ftb --env DIORAMA_REAL_SERVER=1 --type large
 ```
 
-For a server mod the player doesn't have, `--server-mods` takes the same kinds of items and puts them on the real server only, beside any `--mods`; the game starts without them. It needs `--env DIORAMA_REAL_SERVER=1`.
+For a server mod the player doesn't have, `--server-mods` takes the same kinds of items and puts them on the real server only, beside any `--mods`; the game starts without them. It needs `--env DIORAMA_REAL_SERVER=1`. The real server and the multiplayer sections were written for Fabric and may need work on NeoForge.
 
 ```
-python .claude/skills/boat-game-test/boat_run.py 26.3 --tests chunky-border --server-mods chunky-border --env DIORAMA_REAL_SERVER=1
+python .claude/skills/boat-game-test/boat_run.py 26.3-neoforge --tests chunky-border --server-mods chunky-border --env DIORAMA_REAL_SERVER=1
 ```
 
-For a mod the player has and the server doesn't, `--client-mods` takes the same kinds of items and puts them in the game only, beside `--mods`. NeoForge and Forge then number blocks the server's way while the player is joined and the game's own way after, which is how players with a mod added to a pack run.
+For a mod the player has and the server doesn't, `--client-mods` takes the same kinds of items and puts them in the game only, beside `--mods`. NeoForge then numbers blocks the server's way while the player is joined and the game's own way after, which is how players with a mod added to a pack run.
 
 ```
-python .claude/skills/boat-game-test/boat_run.py 1.21.1-neoforge --tests aeronautics-server --mods aeronautics --client-mods https://cdn.modrinth.com/data/GURcjz8O/versions/aQ7rY7ng/mcw-bridges-3.1.2-mc1.21.1neoforge.jar --env DIORAMA_REAL_SERVER=1 --type large
+python .claude/skills/boat-game-test/boat_run.py 26.3-neoforge --tests aeronautics-server --mods aeronautics --client-mods <jar or URL for NeoForge 26.3> --env DIORAMA_REAL_SERVER=1 --type large
 ```
 
-| Node | How the jars load |
-|---|---|
-| Fabric 26.x | The usual run, with Fabric Loader's `fabric.addMods` |
-| Fabric 1.20.1 to 1.21.11 | `runProductionClientGameTest` instead: Diorama's release jar and the tests on a production install, with an empty game folder each run. The `time:` line and results read the same |
-| NeoForge | The usual run, jars copied into the game's `mods` folder |
-| Forge 1.20.1 | The usual run, jars remapped by ModDevGradle onto the tests' classpath |
-
-A mod that can't run on the VM's JDK 25 gets another Java for the game with `--env DIORAMA_TEST_JAVA=21`, on Fabric 1.20.1 to 1.21.11 only: the VM installs it from Ubuntu's packages (about a minute, once per VM) and the production run starts the game with it. Cobblemon on Fabric needs it: its battle engine stops on Java 22 and later, and the game never reaches the title screen.
+On NeoForge the jars are copied into the game's `mods` folder.
 
 `mods.init.gradle.kts` has the reasons. A run without `--mods` loads none of this, and on a warm VM starts without the last run's mods.
 
@@ -77,8 +70,7 @@ The plan (`box_20`) includes 555 VM-hours a month, counted at the size's rate: s
 
 | `screens` section | default (4 vCPU) | large (8 vCPU) |
 |---|---|---|
-| 26.3: game / whole run | 4.6 / 6.6 min | 3.0 / 5.0 min |
-| 1.21.1: game / whole run | 3.1 / 6.0 min | 2.7 / 5.0 min |
+| 26.3 (Fabric, before the move to NeoForge only): game / whole run | 4.6 / 6.6 min | 3.0 / 5.0 min |
 
 Before the first section starts, a run spends time on the VM, the push, Gradle, starting Minecraft, making the world and the map's warm-up; the `time:` line shows each. Measured on 2026-10-30 for 26.3 on a default VM, with the world paused while the map settles (#196): the first test began 122–226 s after the script started on a fresh VM and 85–122 s on a warm one, where VM, push and Gradle take seconds. Large only speeds up the game part, so a short run saves a minute or so at twice the VM-hours. Use **default** for a few sections, and **`--type large`** for long runs (`all`, the multiplayer sections) where the game part dominates. 26.3's `all` doesn't fit in the 90-minute test budget even on large: split it into two runs.
 
@@ -88,19 +80,19 @@ Before the first section starts, a run spends time on the VM, the push, Gradle, 
 
 ## Warm snapshot
 
-VMs start from the newest saved snapshot named `diorama-gametest-<commit>`: JDK 25 (which runs every node, 1.20.1 included), Mesa, and Gradle, Loom and NeoForge caches with every node compiled, every node's Minecraft, libraries and assets downloaded, and every node booted once from that cache, warmed at `<commit>`. The script prints which one it used. A snapshot only holds the disk: a stopped, forked or resumed VM starts with no processes, so every run boots Minecraft afresh.
+VMs start from the newest saved snapshot named `diorama-gametest-<commit>`: JDK 25, Mesa, and Gradle and NeoForge caches with the node compiled, its Minecraft, libraries and assets downloaded, and booted once from that cache, warmed at `<commit>`. The script prints which one it used. A snapshot only holds the disk: a stopped, forked or resumed VM starts with no processes, so every run boots Minecraft afresh.
 
 Since the VM's copy of the tree is the one at `<commit>`, the script sends only what your working tree changes from it (changed, new and deleted files, a few hundred KB), not the whole tree; a reused warm VM gets the whole tree, which takes a few seconds once the VM is warm. Gradle's configuration cache is on: a node the VM has already run skips configuring the build. The snapshot's boot pass stores those entries, so after the next refresh a fresh VM skips it too, as long as your change leaves the build scripts alone.
 
 A new VM fetches each snapshot file from boat.dev's storage the first time it's read, and has them all after about 3 minutes. The snapshot also holds the list of files each node's boot opens (`~/prefetch-lists/<node>.list`), and the script reads those ahead in parallel while it pushes. How much that saves depends on how warm boat.dev's storage is: on a snapshot made minutes before, 26.3's Gradle start took 82–103 s cold and about 25 s read ahead; on one that has been used for a while, 28 s cold and 17 s read ahead.
 
-**Refresh it** when runs start downloading again: after a Minecraft, Loom, NeoForge or Gradle bump, or a new node. From a clean checkout of origin/master:
+**Refresh it** when runs start downloading again: after a Minecraft, NeoForge or Gradle bump. Refresh it once after the move to NeoForge 26.3 only: older snapshots were warmed for 22 nodes. From a clean checkout of origin/master:
 
 ```
 python .claude/skills/boat-game-test/boat_snapshot.py
 ```
 
-It took 64 min on 2026-10-28, most of it booting all 22 nodes one after another; run it in the background with the 4-hour budget it gives its VM. It saves nothing unless every node compiles and boots. It saves `diorama-gametest-<commit>`, lists the older ones and leaves them (remove one only if you made it or Dara says so), and the newest is what boat_run.py picks. Tell Dara the new name.
+It took 64 min on 2026-10-28 for 22 nodes, most of it booting them one after another, so expect much less for one; run it in the background with the 4-hour budget it gives its VM. It saves nothing unless every node compiles and boots. It saves `diorama-gametest-<commit>`, lists the older ones and leaves them (remove one only if you made it or Dara says so), and the newest is what boat_run.py picks. Tell Dara the new name.
 
 ## Traps
 

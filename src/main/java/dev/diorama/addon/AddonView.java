@@ -41,7 +41,7 @@ import org.jspecify.annotations.Nullable;
  * are made at the first draw and let go at close, on leaving or joining a world and on a resource
  * reload; the next draw makes them again.
  *
- * <p>From 1.21.6 the GUI keeps what a draw hands it, textures included, until the frame is drawn
+ * <p>The GUI keeps what a draw hands it, textures included, until the frame is drawn
  * at its end. So a view draws once a frame at most, as the minimap and the full map do, and the
  * textures of a viewport it lets go of are closed as the next frame starts ({@link #frame}),
  * never while a draw of this frame may still use them.

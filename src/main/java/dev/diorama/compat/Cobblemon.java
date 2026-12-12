@@ -7,11 +7,7 @@ import java.lang.reflect.Method;
 import java.util.Collections;
 import java.util.Set;
 import java.util.TreeSet;
-//? if fabric {
-import net.fabricmc.loader.api.FabricLoader;
-//?} else {
-/*import net.neoforged.fml.ModList;
-*///?}
+import net.neoforged.fml.ModList;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import org.jspecify.annotations.Nullable;
@@ -219,10 +215,6 @@ public final class Cobblemon {
 	}
 
 	private static boolean installed() {
-		//? if fabric {
-		return FabricLoader.getInstance().isModLoaded("cobblemon");
-		//?} else {
-		/*return ModList.get().isLoaded("cobblemon");
-		*///?}
+		return ModList.get().isLoaded("cobblemon");
 	}
 }

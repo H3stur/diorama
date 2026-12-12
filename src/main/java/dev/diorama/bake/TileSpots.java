@@ -138,7 +138,6 @@ public final class TileSpots {
 
 	/** The sample at map point {@code (u, v)} of a level-0 tile. */
 	private static int index(TileKey key, double u, double v) {
-		// Clamped as longs (Math.clamp is Java 21; the 1.20.1 jar is built for 17).
 		int column = (int) Math.max(0L, Math.min(COLUMNS - 1L, (long) Math.floor(u - key.minU())));
 		int row = (int) Math.max(0L, Math.min(ROWS - 1L, (long) Math.floor((v - key.minV()) * Projection.PIXELS_PER_UNIT)));
 		return row * COLUMNS + column;

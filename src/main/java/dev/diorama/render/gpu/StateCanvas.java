@@ -1,4 +1,3 @@
-//? if >=1.21.6 {
 package dev.diorama.render.gpu;
 
 import dev.diorama.render.DioramaPipelines;
@@ -6,11 +5,7 @@ import dev.diorama.render.QuadElement;
 import dev.diorama.render.QuadsElement;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-//? if >=26.1 {
 import net.minecraft.client.gui.components.PlayerFaceExtractor;
-//?} else {
-/*import net.minecraft.client.gui.components.PlayerFaceRenderer;
-*///?}
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -19,7 +14,7 @@ import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.resources.Identifier;
 import org.joml.Matrix3x2f;
 
-// The MapCanvas from 1.21.6 on: every shape is a GUI element submitted to the frame's render state.
+// The MapCanvas: every shape is a GUI element submitted to the frame's render state.
 final class StateCanvas implements MapCanvas {
 	private final GuiGraphicsExtractor graphics;
 
@@ -82,11 +77,7 @@ final class StateCanvas implements MapCanvas {
 	public void blits(Identifier texture, float[] xyz, float[] uvs, int[] colors, int quads) {
 		// Set up the way the GUI's own blit sets up a game texture.
 		AbstractTexture gameTexture = Minecraft.getInstance().getTextureManager().getTexture(texture);
-		//? if >=1.21.11 {
 		TextureSetup textures = TextureSetup.singleTexture(gameTexture.getTextureView(), gameTexture.getSampler());
-		//?} else {
-		/*TextureSetup textures = TextureSetup.singleTexture(gameTexture.getTextureView());
-		*///?}
 		this.graphics.guiRenderState.addGuiElement(QuadsElement.of(
 			RenderPipelines.GUI_TEXTURED, textures, xyz, uvs, colors, quads, this.graphics.scissorStack.peek()
 		));
@@ -115,11 +106,7 @@ final class StateCanvas implements MapCanvas {
 
 	@Override
 	public void playerFace(AbstractClientPlayer player, int x, int y, int size, int argb) {
-		//? if >=26.1 {
 		PlayerFaceExtractor.extractRenderState(this.graphics, player.getSkin(), x, y, size, argb);
-		//?} else {
-		/*PlayerFaceRenderer.draw(this.graphics, player.getSkin(), x, y, size, argb);
-		*///?}
 	}
 
 	@Override
@@ -147,4 +134,3 @@ final class StateCanvas implements MapCanvas {
 		));
 	}
 }
-//?}

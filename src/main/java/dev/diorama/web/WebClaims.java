@@ -26,11 +26,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
-//? if fabric {
-import net.fabricmc.loader.api.FabricLoader;
-//?} else {
-/*import net.neoforged.fml.ModList;
-*///?}
+import net.neoforged.fml.ModList;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -105,11 +101,7 @@ final class WebClaims {
 	}
 
 	private static boolean loaded(String id) {
-		//? if fabric {
-		return FabricLoader.getInstance().isModLoaded(id);
-		//?} else {
-		/*return ModList.get().isLoaded(id);
-		*///?}
+		return ModList.get().isLoaded(id);
 	}
 
 	/** Deletes the claims file an unreleased build wrote into a map's folder; claims are never a file now. */

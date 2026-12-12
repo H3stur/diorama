@@ -89,10 +89,6 @@ public final class NightLook {
 
 	/** How dark {@code level}'s sky is, 0 at noon to 1 at full night, as the world's clock has it. */
 	private static float skyNight(ClientLevel level) {
-		//? if <1.21.2 {
-		/*// Until 1.21.2 the client worked this out only when a level loaded.
-		level.updateSkyBrightness();
-		*///?}
 		return Mth.clamp(level.getSkyDarken() / (float) FULL_NIGHT, 0, 1);
 	}
 

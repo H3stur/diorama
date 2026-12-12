@@ -1,19 +1,16 @@
-// Shared by every build script: Java level, resource expansion and the jar's contents.
+// Java level, resource expansion and the jar's contents, for build.neoforge.gradle.kts.
 val javaVersion = (project.property("java_version") as String).toInt()
 val resourceProps = mapOf(
 	"version" to project.version.toString(),
 	"minecraft" to project.property("minecraft_dep") as String,
-	"loader" to project.property("loader_version") as String,
+	"neoforge" to project.property("neoforge_dep") as String,
 	"java" to javaVersion.toString(),
-) + listOfNotNull(
-	project.findProperty("neoforge_dep")?.let { "neoforge" to it as String },
-	project.findProperty("forge_dep")?.let { "forge" to it as String },
 )
 
 tasks.named<ProcessResources>("processResources") {
 	val props = resourceProps
 	inputs.properties(props)
-	filesMatching(listOf("fabric.mod.json", "META-INF/neoforge.mods.toml", "META-INF/mods.toml", "diorama.mixins.json")) {
+	filesMatching(listOf("META-INF/neoforge.mods.toml", "diorama.mixins.json")) {
 		expand(props)
 	}
 	// The vanilla colour table made for this jar's Minecraft version (the vanilla-table game test),
@@ -28,14 +25,14 @@ tasks.named<ProcessResources>("processResources") {
 tasks.withType<JavaCompile>().configureEach {
 	options.release.set(javaVersion)
 	options.encoding = "UTF-8"
-	// Removal warnings are on by default; old versions' own APIs (1.20.1's ResourceLocation) raise them.
+	// Removal warnings are on by default.
 	options.compilerArgs.addAll(listOf("-Xmaxerrs", "5000", "-Xlint:empty,fallthrough,finally,divzero,overrides,-removal"))
-	// Not the game-test window shim: it injects into methods some versions lack (require = 0), which
-	// Forge's Mixin processor warns about.
+	// Not the game-test window shim: it injects into methods with require = 0, which the Mixin
+	// processor warns about.
 	if (!name.contains("Gameshim")) {
 		options.compilerArgs.add("-Werror")
 	}
-	// -Xlint:dangling-doc-comments was added in JDK 23; NeoForge toolchains on older versions run javac 21.
+	// -Xlint:dangling-doc-comments was added in JDK 23.
 	val compiler = javaCompiler
 	options.compilerArgumentProviders.add(CommandLineArgumentProvider {
 		val javacMajor = compiler.orNull?.metadata?.languageVersion?.asInt() ?: JavaVersion.current().majorVersion.toInt()
@@ -136,36 +133,9 @@ object JavaText {
 }
 
 afterEvaluate {
-	val releaseTask = listOf("remapJar", "reobfJar").firstOrNull { it in tasks.names } ?: "jar"
+	val releaseTask = "jar"
 	val releaseJar = tasks.named(releaseTask).map { task -> task.outputs.files.files.single { it.name.endsWith(".jar") } }
 	val apiJar = project(":api").tasks.named<Jar>("jar").flatMap { it.archiveFile }
-
-	// Remapping the jar to the names a real install uses (Fabric up to 1.21.11, Forge) rewrites
-	// every class through ASM, the API's too: nothing in them is renamed, but their constant pools
-	// come out reordered. Put javac's bytes back, so every version's jar carries the same files.
-	if (releaseTask != "jar") {
-		tasks.named(releaseTask) {
-			inputs.file(apiJar)
-			doLast {
-				val out = outputs.files.files.single { it.name.endsWith(".jar") }
-				java.util.zip.ZipFile(apiJar.get().asFile).use { api ->
-					java.nio.file.FileSystems.newFileSystem(out.toPath(), mapOf<String, Any>()).use { jar ->
-						for (entry in api.entries().asSequence().filter { !it.isDirectory && it.name.startsWith("dev/diorama/api/") }) {
-							val target = jar.getPath(entry.name)
-							if (!java.nio.file.Files.exists(target)) {
-								// checkApiCopy says so.
-								continue
-							}
-							// The time remapping gave it, so the jar stays the same from build to build.
-							val time = java.nio.file.Files.getLastModifiedTime(target)
-							java.nio.file.Files.write(target, api.getInputStream(entry).readBytes())
-							java.nio.file.Files.setLastModifiedTime(target, time)
-						}
-					}
-				}
-			}
-		}
-	}
 
 	// Checks the release jar carries the API exactly as api/ built it: the same files, byte for
 	// byte, and none of them naming a Minecraft, mod loader or Diorama class outside the API. Part
@@ -244,11 +214,7 @@ afterEvaluate {
 		description = "Checks every translation file matches en_us.json (keys, format specifiers, no duplicates) and matches keys used in source."
 		val langDir = rootProject.file("src/main/resources/assets/diorama/lang")
 		val javaDir = rootProject.file("src/main/java")
-		val metaFiles = listOf(
-			rootProject.file("src/main/resources/fabric.mod.json"),
-			rootProject.file("src/main/resources/META-INF/mods.toml"),
-			rootProject.file("src/main/resources/META-INF/neoforge.mods.toml"),
-		).filter { it.exists() }
+		val metaFiles = listOf(rootProject.file("src/main/resources/META-INF/neoforge.mods.toml"))
 		inputs.dir(langDir)
 		inputs.dir(javaDir)
 		inputs.files(metaFiles)
@@ -446,8 +412,10 @@ afterEvaluate {
 					.findAll(allSources)
 					.map { it.groupValues[1].trimEnd('%') }
 					.toSet()
+				// Keys the game makes itself from an id: the key binding category, from Diorama.id("map").
+				val madeByGame = setOf("key.category.diorama.map")
 				val orphaned = en.keys.filter { key ->
-					"\"$key\"" !in allSources && dynamicPrefixes.none { key.startsWith(it) }
+					"\"$key\"" !in allSources && dynamicPrefixes.none { key.startsWith(it) } && key !in madeByGame
 				}.sorted()
 				if (orphaned.isNotEmpty()) {
 					problems.add("en_us.json: unused key(s) not referenced in source: ${orphaned.joinToString(", ")} — remove them from all lang files")

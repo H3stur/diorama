@@ -54,11 +54,9 @@ final class E33ChatTest {
 	 * player can be told what to say.
 	 */
 	static void server(ClientGameTestContext context) {
-		//? if !fabric {
-		/*if (true) {
+		if (true) {
 			throw new AssertionError("e33chat-server runs on Fabric nodes: the second player only takes lines to say there");
 		}
-		*///?}
 		if (System.getenv("DIORAMA_REAL_SERVER") == null) {
 			throw new AssertionError("e33chat-server needs a real server: run it with --env DIORAMA_REAL_SERVER=1");
 		}
@@ -82,11 +80,7 @@ final class E33ChatTest {
 
 	/** Opens chat, finds the line's "[Add]" link in E33Chat's window, clicks it and reads the editor. */
 	private static void check(ClientGameTestContext context, String name, String x, String y, String z, String picture, List<String> wrong) {
-		//? if >=1.21.9 {
 		context.setScreen(() -> new net.minecraft.client.gui.screens.ChatScreen("", false));
-		//?} else {
-		/*context.setScreen(() -> new net.minecraft.client.gui.screens.ChatScreen(""));
-		*///?}
 		context.waitTicks(30);
 		String screen = context.computeOnClient(mc -> mc.gui.screen() == null ? "none" : mc.gui.screen().getClass().getName());
 		if (!screen.startsWith("com.niuqu.chatbubble.")) {

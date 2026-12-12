@@ -1,4 +1,3 @@
-//? if >=26.3 {
 package dev.diorama.gameshim.mixin;
 
 import org.spongepowered.asm.mixin.Mixin;
@@ -28,4 +27,3 @@ public abstract class SDLEventHandlerMixin {
 		ci.cancel();
 	}
 }
-//?}

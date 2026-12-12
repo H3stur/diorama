@@ -64,20 +64,10 @@ final class RadarTagTest {
 		}
 
 		Path pack = save.getSaveDirectory().resolve("datapacks").resolve("radar-tag");
-		//? if >=1.21 {
 		String tags = "data/diorama/tags/entity_type";
-		//?} else {
-		/*String tags = "data/diorama/tags/entity_types";
-		*///?}
 		String formats = context.computeOnClient(mc -> {
-			//? if >=1.21.9 {
 			var format = net.minecraft.SharedConstants.getCurrentVersion().packVersion(net.minecraft.server.packs.PackType.SERVER_DATA);
 			return "\"pack_format\": " + format.major() + ", \"min_format\": " + format.major() + ", \"max_format\": " + format.major();
-			//?} else if >=1.21.6 {
-			/*return "\"pack_format\": " + net.minecraft.SharedConstants.getCurrentVersion().packVersion(net.minecraft.server.packs.PackType.SERVER_DATA);
-			*///?} else {
-			/*return "\"pack_format\": " + net.minecraft.SharedConstants.getCurrentVersion().getPackVersion(net.minecraft.server.packs.PackType.SERVER_DATA);
-			*///?}
 		});
 		try {
 			Files.createDirectories(pack.resolve(tags));

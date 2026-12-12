@@ -53,11 +53,9 @@ final class IconWaypointsTest {
 		sleep(context, world, first);
 		expectBed(context, second, "after sleeping with bed pins off");
 		context.runOnClient(mc -> Settings.get().bedMarkers = true);
-		//? if >=26.3 {
 		// A straw bed leaves the respawn point alone, so the pin stays on the last real bed.
 		sleep(context, world, at.offset(9, 0, 0), "straw_bed");
 		expectBed(context, second, "after sleeping in a straw bed");
-		//?}
 
 		// An icon is saved with its waypoint.
 		String saved = context.computeOnClient(mc -> {

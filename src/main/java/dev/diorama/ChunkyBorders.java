@@ -5,26 +5,11 @@ import java.lang.reflect.Method;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.client.multiplayer.ClientLevel;
-//? if fabric {
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.loader.api.FabricLoader;
-//?} else if neoforge {
-/*import net.neoforged.fml.ModList;
+import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
-*///?} else {
-/*import net.minecraftforge.fml.ModList;
-import net.minecraftforge.network.NetworkEvent;
-import net.minecraftforge.network.NetworkRegistry;
-import net.minecraftforge.network.event.EventNetworkChannel;
-*///?}
-//? if fabric && >=1.21 {
-import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
-//?}
 import net.minecraft.network.FriendlyByteBuf;
-//? if >=1.21 {
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-//?}
 import net.minecraft.resources.Identifier;
 import org.jspecify.annotations.Nullable;
 
@@ -120,13 +105,7 @@ public final class ChunkyBorders {
 	}
 
 	private static void findClient() {
-		//? if fabric {
-		String main = "org.popcraft.chunkyborder.ChunkyBorderFabricClient";
-		//?} else if neoforge {
-		/*String main = "org.popcraft.chunkyborder.ChunkyBorderNeoForge";
-		*///?} else {
-		/*String main = "org.popcraft.chunkyborder.ChunkyBorderForge";
-		*///?}
+		String main = "org.popcraft.chunkyborder.ChunkyBorderNeoForge";
 		try {
 			ClassLoader loader = ChunkyBorders.class.getClassLoader();
 			clientShape = Class.forName(main, false, loader).getMethod("getBorderShape", Identifier.class);
@@ -142,11 +121,7 @@ public final class ChunkyBorders {
 	}
 
 	private static boolean modLoaded() {
-		//? if fabric {
-		return FabricLoader.getInstance().isModLoaded(MOD);
-		//?} else {
-		/*return ModList.get().isLoaded(MOD);
-		*///?}
+		return ModList.get().isLoaded(MOD);
 	}
 
 	/** A message from the server on the channel. Any thread. */
@@ -162,7 +137,6 @@ public final class ChunkyBorders {
 		}
 	}
 
-	//? if >=1.21 {
 	/** The channel's message as the game carries it: its bytes, all of them. */
 	public record Payload(byte[] bytes) implements CustomPacketPayload {
 		public static final CustomPacketPayload.Type<Payload> TYPE = new CustomPacketPayload.Type<>(CHANNEL);
@@ -177,45 +151,8 @@ public final class ChunkyBorders {
 			return TYPE;
 		}
 	}
-	//?}
 
-	//? if fabric && >=1.21 {
-	/** Listens on the channel, unless the add-on is installed here. Call once, at startup, after every mod has. */
-	public static void register() {
-		if (addOnInstalled()) {
-			return;
-		}
-		try {
-			PayloadTypeRegistry.clientboundPlay().register(Payload.TYPE, Payload.CODEC);
-		} catch (IllegalArgumentException e) {
-			Diorama.LOGGER.info("Another mod has {}, so Diorama doesn't show Chunky Border's border", CHANNEL);
-			return;
-		}
-		// Registering a handler also tells the server Diorama listens here, which Paper needs.
-		ClientPlayNetworking.registerGlobalReceiver(Payload.TYPE, (payload, context) -> receive(payload.bytes()));
-		Diorama.LOGGER.info("Diorama listens on {} for Chunky Border's border", CHANNEL);
-	}
-	//?} else if fabric {
-	/*// Listens on the channel, unless the add-on is installed here. Call once, at startup, after every mod has.
-	public static void register() {
-		if (addOnInstalled()) {
-			return;
-		}
-		// Registering a handler also tells the server Diorama listens here, which Paper needs.
-		boolean registered = ClientPlayNetworking.registerGlobalReceiver(CHANNEL, (client, handler, buf, sender) -> {
-			// Read here: the buffer is only good until this returns.
-			byte[] bytes = new byte[buf.readableBytes()];
-			buf.readBytes(bytes);
-			receive(bytes);
-		});
-		if (!registered) {
-			Diorama.LOGGER.info("Another mod has {}, so Diorama doesn't show Chunky Border's border", CHANNEL);
-			return;
-		}
-		Diorama.LOGGER.info("Diorama listens on {} for Chunky Border's border", CHANNEL);
-	}
-	*///?} else if neoforge {
-	/*// Listens on the channel, unless the add-on is installed here. NeoForge calls it once, at startup.
+	// Listens on the channel, unless the add-on is installed here. NeoForge calls it once, at startup.
 	public static void register(RegisterPayloadHandlersEvent event) {
 		if (addOnInstalled()) {
 			return;
@@ -232,34 +169,4 @@ public final class ChunkyBorders {
 		}
 		Diorama.LOGGER.info("Diorama listens on {} for Chunky Border's border", CHANNEL);
 	}
-	*///?} else {
-	/*// Listens on the channel, unless the add-on is installed here. Call once, after every mod has loaded.
-	public static void register() {
-		if (addOnInstalled()) {
-			return;
-		}
-		// Any version accepted either way: Forge only lets a player in when both sides accept the
-		// other's version of every channel they share. Forge tells servers that aren't Forge about its
-		// channels as the player joins, which Paper needs.
-		EventNetworkChannel channel;
-		try {
-			channel = NetworkRegistry.newEventChannel(CHANNEL, () -> "0", version -> true, version -> true);
-		} catch (IllegalArgumentException e) {
-			Diorama.LOGGER.info("Another mod has {}, so Diorama doesn't show Chunky Border's border", CHANNEL);
-			return;
-		}
-		channel.<NetworkEvent.ServerCustomPayloadEvent>addListener(event -> {
-			if (event instanceof NetworkEvent.ServerCustomPayloadLoginEvent) {
-				return;
-			}
-			// Read here: the buffer is only good until this returns.
-			FriendlyByteBuf buf = event.getPayload();
-			byte[] bytes = new byte[buf.readableBytes()];
-			buf.readBytes(bytes);
-			receive(bytes);
-			event.getSource().get().setPacketHandled(true);
-		});
-		Diorama.LOGGER.info("Diorama listens on {} for Chunky Border's border", CHANNEL);
-	}
-	*///?}
 }

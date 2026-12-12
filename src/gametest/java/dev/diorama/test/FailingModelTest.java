@@ -37,17 +37,6 @@ final class FailingModelTest {
 			// version) and answers the rest as gold block, so gold takes its particle texture's
 			// colour, which for gold is its face's. An Error, not an exception, as the spike trap's.
 			assertLooksUnchanged(mc, Blocks.GOLD_BLOCK.defaultBlockState(), method -> Arrays.asList(method.getParameterTypes()).contains(RandomSource.class));
-			//? if <1.21.5 && !fabric {
-			/*// Models that throw only when asked the vanilla way, as the spike trap's does, for faces
-			// or for the particle texture, and answer NeoForge's and Forge's forms of the calls. Asked
-			// those forms, grass keeps its own faces' colours, where the vanilla way it would fall
-			// back to its particle, dirt; and a chest, which has no faces, keeps its particle's colour
-			// rather than falling back to its map colour.
-			Predicate<Method> vanillaOnly = method -> Arrays.equals(method.getParameterTypes(), new Class<?>[] {BlockState.class, Direction.class, RandomSource.class})
-				|| method.getParameterCount() == 0 && method.getReturnType() == net.minecraft.client.renderer.texture.TextureAtlasSprite.class;
-			assertLooksUnchanged(mc, Blocks.GRASS_BLOCK.defaultBlockState(), vanillaOnly);
-			assertLooksUnchanged(mc, Blocks.CHEST.defaultBlockState(), vanillaOnly);
-			*///?}
 		});
 	}
 
@@ -111,11 +100,7 @@ final class FailingModelTest {
 
 	/** What the game's block models are kept in, which BlockLooks reads them from. */
 	private static Object models(Minecraft mc) {
-		//? if >=26.1 {
 		return mc.getModelManager().getBlockStateModelSet();
-		//?} else {
-		/*return mc.getModelManager().getBlockModelShaper();
-		*///?}
 	}
 
 	/**

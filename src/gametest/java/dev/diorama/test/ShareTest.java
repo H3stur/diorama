@@ -6,14 +6,6 @@ import dev.diorama.share.ShareSettings;
 import java.util.List;
 import java.util.Locale;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
-//? if >=1.21.4 && fabric {
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerConnection;
-import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
-import net.fabricmc.loader.api.FabricLoader;
-//?}
 
 /**
  * Diorama's server half (#289): a server with Diorama tells players with Diorama what it shares of
@@ -96,48 +88,4 @@ final class ShareTest {
 		console.lines().filter(line -> line.toLowerCase(Locale.ROOT).contains("diorama")).forEach(line -> Diorama.LOGGER.info("Real server: {}", line));
 	}
 
-	//? if >=1.21.4 && fabric {
-	/**
-	 * The test API's dedicated server: the settings file is written with the defaults the first
-	 * time, the client hears them as it joins, an owner's change to the file is what the next start
-	 * sends, and leaving forgets them.
-	 */
-	static void settings(ClientGameTestContext context) {
-		Path file = FabricLoader.getInstance().getConfigDir().resolve(ShareSettings.FILE);
-		try {
-			Files.deleteIfExists(file);
-			ShareSettings first = join(context);
-			if (!first.equals(ShareSettings.DEFAULTS)) {
-				throw new AssertionError("A server with no settings file sent " + first + ", not the defaults");
-			}
-			if (!Files.readString(file).contains("share-land=visited")) {
-				throw new AssertionError("The server didn't write its settings file with the defaults: " + Files.readString(file));
-			}
-			Files.writeString(file, "share-map=false\nshare-land=generated\nshare-kilobytes-per-second=64\n");
-			ShareSettings second = join(context);
-			if (!second.equals(new ShareSettings(false, ShareSettings.Land.GENERATED, 64))) {
-				throw new AssertionError("The server sent " + second + " for an owner's settings of no sharing, generated land, 64 KB/s");
-			}
-			Files.delete(file);
-		} catch (IOException e) {
-			throw new AssertionError(e);
-		}
-	}
-
-	private static ShareSettings join(ClientGameTestContext context) {
-		try (TestDedicatedServerContext server = context.worldBuilder()
-			.setUseConsistentSettings(false)
-			.createServer(DioramaClientTest.serverProperties())) {
-			ShareSettings settings;
-			try (TestDedicatedServerConnection connection = server.connect()) {
-				context.waitFor(mc -> ShareClient.settings() != null, 1200);
-				settings = context.computeOnClient(mc -> ShareClient.settings());
-			}
-			if (context.computeOnClient(mc -> ShareClient.settings()) != null) {
-				throw new AssertionError("The server's settings outlived leaving it");
-			}
-			return settings;
-		}
-	}
-	//?}
 }

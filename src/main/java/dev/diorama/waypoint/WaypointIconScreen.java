@@ -128,17 +128,10 @@ public final class WaypointIconScreen extends Screen {
 		return true;
 	}
 
-	//? if >=1.21.9 {
 	@Override
 	public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
 		return this.clicked(event.x(), event.y(), event.button()) || super.mouseClicked(event, doubleClick);
 	}
-	//?} else {
-	/*@Override
-	public boolean mouseClicked(double mouseX, double mouseY, int button) {
-		return this.clicked(mouseX, mouseY, button) || super.mouseClicked(mouseX, mouseY, button);
-	}
-	*///?}
 
 	@Override
 	public void onClose() {

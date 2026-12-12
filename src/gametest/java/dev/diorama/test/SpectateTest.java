@@ -13,12 +13,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
-//? if >=1.21.4 && fabric {
-import com.mojang.authlib.GameProfile;
-import java.util.UUID;
-import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerConnection;
-import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
-//?}
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.world.entity.Entity;
 
@@ -43,37 +37,6 @@ final class SpectateTest {
 	}
 
 	/** The report: another player on a server, walking off while this client watches through them. */
-	//? if >=1.21.4 && fabric {
-	static void onServer(ClientGameTestContext context) {
-		try (TestDedicatedServerContext server = context.worldBuilder()
-			.setUseConsistentSettings(false)
-			.adjustSettings(s -> s.setSeed("diorama-spectate"))
-			.createServer(DioramaClientTest.serverProperties())) {
-			try (TestDedicatedServerConnection connection = server.connect()) {
-				server.runCommand("time set noon");
-				server.runCommand("weather clear");
-				context.waitFor(mc -> MapSession.get() != null && MapSession.get().map().chunkCount() > 50, 2400);
-				String self = context.computeOnClient(mc -> mc.player.getName().getString());
-				server.runOnServer(SpectateTest::joinBob);
-				context.waitFor(mc -> mc.level.players().size() == 2, 400);
-				// A new player's spawn is for the connection handler this one skips, so bring him over.
-				server.runCommand("execute at " + self + " run tp Bob ~4 ~ ~");
-				context.waitTicks(10);
-				follow(context, server::runCommand, "Bob", self, "spectate-player");
-			}
-		}
-	}
-
-	/** A second player as the server sees one, on a connection nobody reads. */
-	private static void joinBob(net.minecraft.server.MinecraftServer server) {
-		GameProfile profile = new GameProfile(UUID.fromString("faa5dca3-c3d4-354b-ae1b-dde9e5a14b3b"), "Bob");
-		net.minecraft.network.Connection connection = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
-		new io.netty.channel.embedded.EmbeddedChannel(connection);
-		net.minecraft.server.level.ServerPlayer bob = new net.minecraft.server.level.ServerPlayer(server, server.overworld(), profile,
-			net.minecraft.server.level.ClientInformation.createDefault());
-		server.getPlayerList().placeNewPlayer(connection, bob, net.minecraft.server.network.CommonListenerCookie.createInitial(profile, false));
-	}
-	//?}
 
 	private static void follow(ClientGameTestContext context, Consumer<String> command, String target, String self, String shots) {
 		boolean coordinates = context.computeOnClient(mc -> Settings.get().coordinates);

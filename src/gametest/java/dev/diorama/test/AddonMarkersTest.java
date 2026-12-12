@@ -84,8 +84,7 @@ import net.minecraft.world.entity.EntityType;
  *       old content isn't drawn, and the example, which follows the world, shows its places and
  *       roads again.</li>
  * </ul>
- * Everything it opens it closes; the settings it changes it puts back. Bytes a frame are measured
- * in the new world ({@link MarkersMeasure}), where killing every mob costs no later section.
+ * Everything it opens it closes; the settings it changes it puts back.
  */
 final class AddonMarkersTest {
 	private static final String MOD = "diorama_test_addon";
@@ -315,16 +314,8 @@ final class AddonMarkersTest {
 			return;
 		}
 		leaveListening = true;
-		//? if fabric {
-		// Registered after Diorama's, so called after it.
-		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((listener, mc) -> left());
-		//?} else if neoforge {
-		/*net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, false,
+		net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, false,
 			net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut.class, event -> left());
-		*///?} else {
-		/*net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.LOWEST, false,
-			net.minecraftforge.client.event.ClientPlayerNetworkEvent.LoggingOut.class, event -> left());
-		*///?}
 	}
 
 	private static void left() {
@@ -360,8 +351,7 @@ final class AddonMarkersTest {
 	/**
 	 * After the reopened world is left: every layer was emptied; in a new world, at the place the
 	 * old content was, none of it is drawn, and the example, which watches the world, shows its
-	 * places and roads again. Then, on 26.x Fabric, the bytes a frame ({@link MarkersMeasure}),
-	 * in this world of its own.
+	 * places and roads again.
 	 */
 	static void afterReopened(ClientGameTestContext context) {
 		List<String> wrong = new ArrayList<>();
@@ -422,14 +412,6 @@ final class AddonMarkersTest {
 					AddonOverlay.probe = null;
 					closeKept();
 				});
-				//? if >=26.1 && fabric {
-				// Back where the world started the player, as the run measured against does.
-				other.getServer().runCommand("gamemode " + mode + " @a");
-				other.getServer().runCommand("tp @a " + (spawn.getX() + 0.5) + " " + spawn.getY() + " " + (spawn.getZ() + 0.5));
-				context.waitFor(mc -> mc.player.onGround(), 1200);
-				context.waitTicks(20);
-				MarkersMeasure.run(context, other);
-				//?}
 			}
 		} finally {
 			context.runOnClient(mc -> {

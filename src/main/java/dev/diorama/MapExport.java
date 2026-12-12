@@ -116,12 +116,9 @@ public final class MapExport {
 		if (mc.options.forceUnicodeFont().get()) {
 			fontOptions.add("uniform");
 		}
-		// 1.20.1 has no Japanese glyph variants.
-		//? if >=1.21 {
 		if (mc.options.japaneseGlyphVariants().get()) {
 			fontOptions.add("jp");
 		}
-		//?}
 		Thread thread = new Thread(() -> export.run(source, area, look, night, copied, fontOptions), "diorama-export");
 		thread.setDaemon(true);
 		thread.setPriority(Thread.MIN_PRIORITY + 1);
@@ -160,11 +157,7 @@ public final class MapExport {
 		Component shown = message;
 		Minecraft mc = Minecraft.getInstance();
 		mc.execute(() -> {
-			//? if >=26.1 {
 			mc.gui.hud.getChat().addClientSystemMessage(shown);
-			//?} else {
-			/*mc.gui.getChat().addMessage(shown);
-			*///?}
 		});
 	}
 }

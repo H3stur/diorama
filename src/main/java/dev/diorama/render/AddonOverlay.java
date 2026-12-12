@@ -268,12 +268,7 @@ public final class AddonOverlay {
 		this.middleX = view.x() + view.width() / 2.0;
 		this.middleY = view.y() + view.height() / 2.0;
 		this.circle = view.round() ? Circle.in(view) : null;
-		//? if <1.21.6 {
-		/*// The GUI depth-tests before 1.21.6: draw at the depth the rest of the view is drawn at.
-		this.z = graphics.pose().last().pose().m32();
-		*///?} else {
 		this.z = 0;
-		//?}
 	}
 
 	// Where a point of the map is on screen, turned with the view: View.screenX(u, v) and screenY(u, v).

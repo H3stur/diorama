@@ -199,11 +199,7 @@ final class RadarSneakingTest {
 		RemotePlayer player = new RemotePlayer(mc.level, new GameProfile(id, name));
 		player.setId(entityId);
 		player.snapTo(x, y, z);
-		//? if >=1.21 {
 		mc.level.addEntity(player);
-		//?} else {
-		/*mc.level.addPlayer(player.getId(), player);
-		*///?}
 		return player;
 	}
 

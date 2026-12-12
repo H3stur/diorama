@@ -2,7 +2,6 @@
 // Two dialects, picked per version: 26.3 compiles through SPIR-V and matches the values passed
 // between stages by location; before it, OpenGL compiles this text as it is and binds by name.
 // (Kept here rather than in the include, which isn't processed per version.)
-//? if >=26.3 {
 #extension GL_ARB_separate_shader_objects : require
 #define LOC(n) layout(location = n)
 #define VERTEX_INDEX gl_VertexIndex
@@ -11,15 +10,6 @@
 #endif
 
 #include <diorama:bake.glsl>
-//?} else {
-/*#define LOC(n)
-#define VERTEX_INDEX gl_VertexID
-#if !defined(SKY_PASS) && !defined(SHADOW) && !defined(TINTED)
-#define VOXEL_WALK
-#endif
-
-#moj_import <diorama:bake.glsl>
-*///?}
 
 // The same lighting as TileBaker.shade, per fragment. One fragment of the double-size target is
 // one of the tracer's four samples per pixel.
@@ -296,6 +286,13 @@ void main() {
         }
         if (top && (faceCell.z & 15) == 0 && f.z < 1.0 / (4.0 * Camera.x)) {
             b |= 2;
+        }
+        // Biome borders: the face's 4x4 grid of samples, a side face's from the row along its top
+        // edge (BiomeEdges.bit, TileBaker.overlayBits), a row in the top byte of each haze corner.
+        int bi = clamp(int(floor(f.x * 4.0)), 0, 3);
+        int bj = top ? clamp(int(floor(f.z * 4.0)), 0, 3) : 3;
+        if (((faceHaze[bj] >> (24 + bi)) & 1) != 0) {
+            b |= 32;
         }
         if ((flags & FLAG_SLIME) != 0) {
             b |= 4;

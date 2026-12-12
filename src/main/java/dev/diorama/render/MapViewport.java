@@ -242,7 +242,9 @@ public final class MapViewport {
 		if (memory != null) {
 			memory.draw(view.canvas(graphics), view, NightLook.dim(night, alpha), lodFor(level, view), tileSampling(sampling(view)));
 		}
-		this.drawTiles(graphics, level, view, frame, view.zoom() >= OVERLAY_ZOOM ? overlays : 0, claims, serverOverlays, lit, night);
+		// Biome and region borders show at any zoom: they're painted on the tiles, as claims are, where the bake didn't draw them.
+		boolean borders = (overlays & dev.diorama.bake.Overlays.BIOME_EDGE) != 0;
+		this.drawTiles(graphics, level, view, frame, view.zoom() >= OVERLAY_ZOOM ? overlays : 0, claims, serverOverlays, borders, lit, night);
 		this.drawFog(graphics, level, view, frame, night);
 		graphics.disableScissor();
 	}
@@ -350,7 +352,7 @@ public final class MapViewport {
 		return Math.sqrt(du * du + dv * dv);
 	}
 
-	private void drawTiles(GuiGraphicsExtractor graphics, MapLevel level, View view, View frame, int overlays, boolean claims, boolean serverOverlays, @Nullable Runnable lit, float night) {
+	private void drawTiles(GuiGraphicsExtractor graphics, MapLevel level, View view, View frame, int overlays, boolean claims, boolean serverOverlays, boolean borders, @Nullable Runnable lit, float night) {
 		int lod = lodFor(level, view);
 		double units = (double) Projection.TILE_UNITS * (1 << lod);
 		double u0 = view.minU();
@@ -402,6 +404,8 @@ public final class MapViewport {
 				MapTexture overlay = overlays == 0 || lod > 0 ? null : tile.overlay(overlays);
 				MapTexture claimed = claims ? level.claims(key, tile) : null;
 				MapTexture served = serverOverlays ? level.serverOverlays(key, tile) : null;
+				// Where the tile's own baked borders are drawn, those finer ones instead.
+				MapTexture bordered = borders ? level.borders(key, tile, overlay != null && (overlays & dev.diorama.bake.Overlays.BIOME_EDGE) != 0) : null;
 				if (circle != null) {
 					Circle.Quads inside = circle.clip(sx, sy, sx + size, sy + size, 0, 0, 1, 1);
 					if (inside != null) {
@@ -411,6 +415,9 @@ public final class MapViewport {
 						}
 						if (served != null) {
 							above.add(() -> canvas.quad(served, sampling, inside.corners(), inside.uvs(), tint));
+						}
+						if (bordered != null) {
+							above.add(() -> canvas.quad(bordered, sampling, inside.corners(), inside.uvs(), tint));
 						}
 						if (overlay != null) {
 							above.add(() -> canvas.quad(overlay, sampling, inside.corners(), inside.uvs(), tint));
@@ -424,6 +431,9 @@ public final class MapViewport {
 				}
 				if (served != null) {
 					above.add(() -> canvas.rect(served, sampling, sx, sy, sx + size, sy + size, 0, 0, 1, 1, tint));
+				}
+				if (bordered != null) {
+					above.add(() -> canvas.rect(bordered, sampling, sx, sy, sx + size, sy + size, 0, 0, 1, 1, tint));
 				}
 				if (overlay != null) {
 					above.add(() -> canvas.rect(overlay, sampling, sx, sy, sx + size, sy + size, 0, 0, 1, 1, tint));

@@ -8,9 +8,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.diorama.gameshim.HeldKeys;
-//? if >=1.21.9 && <26.3 {
-/*import com.mojang.blaze3d.platform.Window;
-*///?}
 
 /**
  * Cuts the game off from the real keyboard and mouse, as Fabric API's client game tests do, so a
@@ -21,7 +18,6 @@ import dev.diorama.gameshim.HeldKeys;
  */
 @Mixin(InputConstants.class)
 public abstract class InputConstantsMixin {
-	//? if >=26.3 {
 	@Inject(method = "isKeyDown", at = @At("HEAD"), cancellable = true)
 	private static void diorama$noKeyHeld(int key, CallbackInfoReturnable<Boolean> cir) {
 		cir.setReturnValue(HeldKeys.held(key));
@@ -31,27 +27,5 @@ public abstract class InputConstantsMixin {
 	private static void diorama$noCursorCapture(CallbackInfo ci) {
 		ci.cancel();
 	}
-	//?} else if >=1.21.9 {
-	/*@Inject(method = "isKeyDown", at = @At("HEAD"), cancellable = true)
-	private static void diorama$noKeyHeld(Window window, int key, CallbackInfoReturnable<Boolean> cir) {
-		cir.setReturnValue(HeldKeys.held(key));
-	}
-	*///?} else {
-	/*@Inject(method = "isKeyDown", at = @At("HEAD"), cancellable = true)
-	private static void diorama$noKeyHeld(long window, int key, CallbackInfoReturnable<Boolean> cir) {
-		cir.setReturnValue(HeldKeys.held(key));
-	}
-	*///?}
 
-	//? if <26.3 {
-	/*@Inject(method = {"setupKeyboardCallbacks", "setupMouseCallbacks"}, at = @At("HEAD"), cancellable = true)
-	private static void diorama$noInputCallbacks(CallbackInfo ci) {
-		ci.cancel();
-	}
-
-	@Inject(method = "grabOrReleaseMouse", at = @At("HEAD"), cancellable = true)
-	private static void diorama$noCursorCapture(CallbackInfo ci) {
-		ci.cancel();
-	}
-	*///?}
 }

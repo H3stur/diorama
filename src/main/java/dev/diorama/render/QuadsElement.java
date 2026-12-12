@@ -1,4 +1,3 @@
-//? if >=1.21.6 {
 package dev.diorama.render;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -9,7 +8,7 @@ import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
 import org.jspecify.annotations.Nullable;
 
-// Many GUI quads as one piece of GUI render state (1.21.6 on), so they draw in one go: corners
+// Many GUI quads as one piece of GUI render state, so they draw in one go: corners
 // already in GUI coordinates, x y z per corner (z unused), four corners per quad, one colour per
 // quad, optional UVs. For the radar's icons (IconBatch); one element per icon piece made the GUI's
 // layering search through every earlier piece, and drew each piece on its own.
@@ -67,22 +66,12 @@ public record QuadsElement(
 		);
 	}
 
-	//? if >=1.21.9 {
 	@Override
 	public void buildVertices(VertexConsumer consumer) {
 		for (int i = 0; i < this.quads * 4; i++) {
 			this.vertex(consumer.addVertex(this.xyz[i * 3], this.xyz[i * 3 + 1], 0), i);
 		}
 	}
-	//?} else {
-	/*// GUI elements were drawn at a depth the renderer handed in.
-	@Override
-	public void buildVertices(VertexConsumer consumer, float z) {
-		for (int i = 0; i < this.quads * 4; i++) {
-			this.vertex(consumer.addVertex(this.xyz[i * 3], this.xyz[i * 3 + 1], z), i);
-		}
-	}
-	*///?}
 
 	private void vertex(VertexConsumer vertex, int i) {
 		if (this.uvs != null) {
@@ -91,4 +80,3 @@ public record QuadsElement(
 		vertex.setColor(this.colors[i / 4]);
 	}
 }
-//?}

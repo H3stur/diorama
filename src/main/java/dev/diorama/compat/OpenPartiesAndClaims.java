@@ -17,11 +17,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
-//? if fabric {
-import net.fabricmc.loader.api.FabricLoader;
-//?} else {
-/*import net.neoforged.fml.ModList;
-*///?}
+import net.neoforged.fml.ModList;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -93,11 +89,7 @@ public final class OpenPartiesAndClaims {
 	}
 
 	public static boolean installed() {
-		//? if fabric {
-		return FabricLoader.getInstance().isModLoaded("openpartiesandclaims");
-		//?} else {
-		/*return ModList.get().isLoaded("openpartiesandclaims");
-		*///?}
+		return ModList.get().isLoaded("openpartiesandclaims");
 	}
 
 	/** Whether claims can be read: Open Parties and Claims is installed and everything was found. */

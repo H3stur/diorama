@@ -52,18 +52,10 @@ final class SeasonsTest {
 		context.setScreen(() -> null);
 
 		// The game itself, straight down, facing north as the map does.
-		//? if >=26.2 {
 		context.runOnClient(mc -> mc.gui.hud.toggle());
-		//?} else {
-		/*context.runOnClient(mc -> mc.options.hideGui = true);
-		*///?}
 		context.waitTicks(40);
 		context.takeScreenshot("seasons-02-world");
-		//? if >=26.2 {
 		context.runOnClient(mc -> mc.gui.hud.toggle());
-		//?} else {
-		/*context.runOnClient(mc -> mc.options.hideGui = false);
-		*///?}
 
 		DioramaClientTest.assertTintsMatchGame(context);
 		world.getServer().runCommand("gamemode creative @a");

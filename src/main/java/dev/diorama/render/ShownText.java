@@ -11,7 +11,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Text the minimap draws every frame: its compass letters, the lines under it and the waypoints'
- * initials. From 1.21.6 the game puts a string in display order each time it's drawn (bidirectional
+ * initials. The game puts a string in display order each time it's drawn (bidirectional
  * text, through ICU), about 1.7 KB of garbage a call, though these are the same few strings frame
  * after frame. This keeps each string in display order from one frame to the next and draws that,
  * which is what drawing the string does after the reordering, so it looks the same. The order
@@ -33,12 +33,7 @@ public final class ShownText {
 
 	/** Draws {@code text} as {@code graphics.text} does. */
 	public static void draw(GuiGraphicsExtractor graphics, Font font, String text, int x, int y, int color, boolean shadow) {
-		//? if >=1.21.6 {
 		graphics.text(font, ordered(text), x, y, color, shadow);
-		//?} else {
-		/*// Before 1.21.6 the game draws a string another way, which costs no more than drawing it in order.
-		graphics.text(font, text, x, y, color, shadow);
-		*///?}
 	}
 
 	/** {@code text} in display order, as {@code graphics.text} would put it. */

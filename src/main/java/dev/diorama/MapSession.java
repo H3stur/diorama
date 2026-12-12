@@ -93,7 +93,8 @@ public final class MapSession {
 		Path folder = mapFolder(level, key);
 		this.map = new MapLevel(level.getMinY(), level.getMaxY() + 1, roof, folder);
 		this.mainMap = key != null && Maps.of(key).active(level.dimension().identifier().toString()).isEmpty();
-		this.seenBiomes = folder == null || Minecraft.getInstance().getSingleplayerServer() != null ? null : new SeenBiomes(folder.resolve("biomes"));
+		this.seenBiomes = folder == null ? null : new SeenBiomes(folder.resolve("biomes"));
+		this.map.setSeenBiomes(this.seenBiomes);
 		this.crafts = new Crafts(level, this.map, folder, this::lookAgain);
 		this.lights = new Lights(level, this.map);
 	}
@@ -118,6 +119,8 @@ public final class MapSession {
 			this.savedChunks.stop();
 		}
 		this.lights.close();
+		// It holds on to the map it last named regions on.
+		RegionNames.clear();
 		if (this.seenBiomes != null) {
 			this.seenBiomes.close();
 		}
@@ -277,8 +280,8 @@ public final class MapSession {
 				session.map.colorsChanged();
 			}
 		} else if (BlockLooks.isStale() && mc.gui.overlay() == null) {
-			// Not while the reload is still going: the models change a step before Fabric hands its
-			// fluid handlers the new sprites, and the old ones' images are freed by then.
+			// Not while the reload is still going: the models change a step before the fluid
+			// handlers get the new sprites, and the old ones' images are freed by then.
 			BlockLooks.build();
 			session.map.colorsChanged();
 			// Snapshots hold biome tints from the old colormaps. Retake every loaded chunk;
@@ -690,16 +693,11 @@ public final class MapSession {
 			long key = entry.getKey();
 			int cx = (int) (key >> 32);
 			int cz = (int) key;
-			// Through Object: where getChunk already returns a LevelChunk, Java 17 (the 1.20.1 jar's)
-			// refuses an instanceof pattern that can't fail.
 			Object loaded = this.level.getChunkSource().getChunk(cx, cz, ChunkStatus.FULL, false);
 			if (loaded instanceof LevelChunk chunk) {
 				boolean known = this.map.worldChunk(cx, cz) != null;
 				ChunkSnapshot snapshot = ChunkSnapshot.take(chunk, this.level);
 				this.map.put(snapshot, known ? p.box : null, playerChunkX, playerChunkZ);
-				if (this.seenBiomes != null) {
-					this.seenBiomes.record(chunk);
-				}
 				if (pins != null) {
 					Portals.chunkSeen(snapshot, dimension, pins, this.map.world());
 				}
@@ -713,8 +711,10 @@ public final class MapSession {
 		Settings settings = Settings.get();
 		this.map.setDepthCaves(settings.legibleCaves);
 		boolean spawnSpots = settings.spawnSpots != Settings.SpawnSpots.OFF;
-		boolean overlays = settings.chunkGrid || settings.slimeChunks || spawnSpots;
-		this.map.setOverlays(overlays ? new Overlays(this.slimeSeed(), spawnSpots) : null);
+		boolean borders = settings.borders != Settings.Borders.OFF;
+		this.map.setBordersShown(settings.borders);
+		boolean overlays = settings.chunkGrid || settings.slimeChunks || spawnSpots || borders;
+		this.map.setOverlays(overlays ? new Overlays(this.slimeSeed(), spawnSpots, borders, settings.borders == Settings.Borders.REGIONS) : null);
 		this.map.update();
 		this.crafts.tick(viewer, this.ticks);
 		if (viewer != null) {

@@ -95,11 +95,7 @@ final class FacingTest {
 				context.waitTicks(2);
 				for (int i = 0; i < 5; i++) {
 					context.runOnClient(mc -> {
-						//? if >=1.21.9 {
 						mc.gui.screen().keyPressed(new net.minecraft.client.input.KeyEvent(InputConstants.getKey("key.keyboard.f8").getValue(), 0, 0));
-						//?} else {
-						/*mc.gui.screen().keyPressed(InputConstants.getKey("key.keyboard.f8").getValue(), 0, 0);
-						*///?}
 					});
 					context.waitTicks(1);
 				}

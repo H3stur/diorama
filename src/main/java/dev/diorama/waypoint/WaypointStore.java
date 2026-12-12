@@ -471,11 +471,7 @@ public final class WaypointStore {
 			}
 		}
 		if (mc.level != null) {
-			//? if >=1.21.2 {
 			Registry<DimensionType> types = mc.level.registryAccess().lookupOrThrow(Registries.DIMENSION_TYPE);
-			//?} else {
-			/*Registry<DimensionType> types = mc.level.registryAccess().registryOrThrow(Registries.DIMENSION_TYPE);
-			*///?}
 			for (Map.Entry<ResourceKey<DimensionType>, DimensionType> type : types.entrySet()) {
 				if (type.getKey().identifier().toString().equals(dimension)) {
 					return type.getValue().coordinateScale();

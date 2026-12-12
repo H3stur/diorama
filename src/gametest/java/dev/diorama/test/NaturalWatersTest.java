@@ -87,19 +87,11 @@ final class NaturalWatersTest {
 
 		// The game itself, straight down, facing north as the map does.
 		world.getServer().runCommand("gamemode spectator @a");
-		//? if >=26.2 {
 		context.runOnClient(mc -> mc.gui.hud.toggle());
-		//?} else {
-		/*context.runOnClient(mc -> mc.options.hideGui = true);
-		*///?}
 		world.getServer().runCommand("tp @a " + centerX + " " + (y + 34) + " " + centerZ + " 180 90");
 		context.waitTicks(100);
 		context.takeScreenshot("natural-waters-03-world");
-		//? if >=26.2 {
 		context.runOnClient(mc -> mc.gui.hud.toggle());
-		//?} else {
-		/*context.runOnClient(mc -> mc.options.hideGui = false);
-		*///?}
 		world.getServer().runCommand("gamemode creative @a");
 	}
 

@@ -19,9 +19,7 @@ import net.minecraft.client.gui.components.Checkbox;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
-//? if >=1.21.9 {
 import net.minecraft.client.input.MouseButtonEvent;
-//?}
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -94,7 +92,7 @@ public final class ExportScreen extends Screen {
 	private boolean cornersRead = true;
 	/** Set while the fields are being written from the box, which isn't typing. */
 	private boolean writing;
-	/** What each field last held: 1.20.1 calls a change when only the cursor moved. */
+	/** What each field last held. */
 	private final String[] cornerText = {"", "", "", ""};
 	/** Where the corner fields start, in GUI pixels down the sidebar. */
 	private int cornersY;
@@ -280,42 +278,19 @@ public final class ExportScreen extends Screen {
 			}).bounds(6 + i * 25, 46, 24, 20).build());
 		}
 		if (!this.drawings().isEmpty()) {
-			//? if >=1.21 {
 			this.addRenderableWidget(Checkbox.builder(Component.translatable("diorama.export.drawings"), this.font)
 				.pos(6, 104)
 				.selected(this.withDrawings)
 				.onValueChange((box, value) -> this.withDrawings = value)
 				.build());
-			//?} else {
-			/*// 1.20.1's checkbox has no builder and tells no one it changed.
-			Component label = Component.translatable("diorama.export.drawings");
-			this.addRenderableWidget(new Checkbox(6, 104, 24 + this.font.width(label), 20, label, this.withDrawings) {
-				@Override
-				public void onPress() {
-					super.onPress();
-					ExportScreen.this.withDrawings = this.selected();
-				}
-			});
-			*///?}
 		}
 		if (this.hasNight()) {
 			int y = this.drawings().isEmpty() ? 104 : 128;
-			//? if >=1.21 {
 			this.addRenderableWidget(Checkbox.builder(Component.translatable("diorama.export.night"), this.font)
 				.pos(6, y)
 				.selected(this.atNight)
 				.onValueChange((box, value) -> this.atNight = value)
 				.build());
-			//?} else {
-			/*Component label = Component.translatable("diorama.export.night");
-			this.addRenderableWidget(new Checkbox(6, y, 24 + this.font.width(label), 20, label, this.atNight) {
-				@Override
-				public void onPress() {
-					super.onPress();
-					ExportScreen.this.atNight = this.selected();
-				}
-			});
-			*///?}
 		}
 		// The corners, under whichever checkboxes there are: X and Z of one, then of the other.
 		this.cornersY = 108 + (this.drawings().isEmpty() ? 0 : 24) + (this.hasNight() ? 24 : 0);
@@ -423,12 +398,10 @@ public final class ExportScreen extends Screen {
 		return this.previewHeight() / 2.0 + (v - this.centerV) * this.zoom;
 	}
 
-	// No blurred, dimmed world behind the map. On 1.20.1 a screen draws no background unless it asks for one.
-	//? if >=1.21 {
+	// No blurred, dimmed world behind the map.
 	@Override
 	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
 	}
-	//?}
 
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
@@ -604,9 +577,7 @@ public final class ExportScreen extends Screen {
 			boolean hovered = mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + 18;
 			MapScreen.tab(graphics, selected, hovered, x, y, w, h);
 			if (selected) {
-				//? if >=1.21 {
 				graphics.fill(x + 2, y + 2, x + w - 2, y + h, 0x40000000);
-				//?}
 				int underline = nameWidth - 1;
 				graphics.fill(x + (w - underline) / 2, y + h - 3, x + (w - underline) / 2 + underline, y + h - 2, 0xFFFFFFFF);
 			}
@@ -757,8 +728,6 @@ public final class ExportScreen extends Screen {
 		}
 	}
 
-	// Mouse events came as separate numbers before 1.21.9.
-	//? if >=1.21.9 {
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
 		return super.mouseClicked(event, doubleClick) || this.pressed(event.x(), event.y(), event.button());
@@ -774,23 +743,6 @@ public final class ExportScreen extends Screen {
 	public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
 		return this.dragged(event.button(), dx, dy) || super.mouseDragged(event, dx, dy);
 	}
-	//?} else {
-	/*@Override
-	public boolean mouseClicked(double x, double y, int button) {
-		return super.mouseClicked(x, y, button) || this.pressed(x, y, button);
-	}
-
-	@Override
-	public boolean mouseReleased(double x, double y, int button) {
-		this.released(button);
-		return super.mouseReleased(x, y, button);
-	}
-
-	@Override
-	public boolean mouseDragged(double x, double y, int button, double dx, double dy) {
-		return this.dragged(button, dx, dy) || super.mouseDragged(x, y, button, dx, dy);
-	}
-	*///?}
 
 	/** A press no widget took: a tab, or on the map a hold of the box or the map. */
 	private boolean pressed(double x, double y, int button) {
@@ -898,13 +850,8 @@ public final class ExportScreen extends Screen {
 		return true;
 	}
 
-	// The mouse wheel had only the one axis on 1.20.1.
 	@Override
-	//? if >=1.21 {
 	public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
-	//?} else {
-	/*public boolean mouseScrolled(double x, double y, double scrollY) {
-	*///?}
 		if (x < SIDEBAR || y >= this.previewHeight()) {
 			return false;
 		}

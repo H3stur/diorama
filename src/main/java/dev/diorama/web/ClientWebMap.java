@@ -107,11 +107,7 @@ public final class ClientWebMap {
 			announced = true;
 			Component message = http != null ? Component.translatable("diorama.web_map.ready", link(address())) : failure;
 			if (message != null) {
-				//? if >=26.1 {
 				mc.gui.hud.getChat().addClientSystemMessage(message);
-				//?} else {
-				/*mc.gui.getChat().addMessage(message);
-				*///?}
 			}
 		}
 	}
@@ -192,11 +188,7 @@ public final class ClientWebMap {
 	}
 
 	private static Component link(String address) {
-		//? if >=1.21.5 {
 		ClickEvent open = new ClickEvent.OpenUrl(java.net.URI.create(address));
-		//?} else {
-		/*ClickEvent open = new ClickEvent(ClickEvent.Action.OPEN_URL, address);
-		*///?}
 		return Component.literal(address).withStyle(style -> style
 			.withColor(ChatFormatting.GREEN)
 			.withUnderlined(true)

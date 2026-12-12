@@ -368,10 +368,6 @@ final class ServerSave implements ChunkSave {
 
 	@Override
 	public boolean serverBehind() {
-		//? if >=1.21 {
 		return this.level.getServer().getAverageTickTimeNanos() > SERVER_BEHIND_NANOS;
-		//?} else {
-		/*return this.level.getServer().getAverageTickTime() * 1_000_000 > SERVER_BEHIND_NANOS;
-		*///?}
 	}
 }

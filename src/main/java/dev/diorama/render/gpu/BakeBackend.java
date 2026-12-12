@@ -1,8 +1,8 @@
 package dev.diorama.render.gpu;
 
 /**
- * Draws one {@link GpuTileBaker} job on the GPU and arranges for its pixels to come back. One
- * per version family: Minecraft's own GPU layer from 26.2, raw OpenGL before.
+ * Draws one {@link GpuTileBaker} job on the GPU and arranges for its pixels to come back: through
+ * Minecraft's own GPU layer, or raw OpenGL when asked for.
  */
 interface BakeBackend {
 	/**

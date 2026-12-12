@@ -1,4 +1,3 @@
-//? if >=1.21.6 {
 package dev.diorama.render;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -59,22 +58,12 @@ public record QuadElement(
 		);
 	}
 
-	//? if >=1.21.9 {
 	@Override
 	public void buildVertices(VertexConsumer consumer) {
 		for (int i = 0; i < this.corners.length / 2; i++) {
 			this.vertex(consumer.addVertexWith2DPose(this.pose, this.corners[i * 2], this.corners[i * 2 + 1]), i);
 		}
 	}
-	//?} else {
-	/*// GUI elements were drawn at a depth the renderer handed in.
-	@Override
-	public void buildVertices(VertexConsumer consumer, float z) {
-		for (int i = 0; i < this.corners.length / 2; i++) {
-			this.vertex(consumer.addVertexWith2DPose(this.pose, this.corners[i * 2], this.corners[i * 2 + 1], z), i);
-		}
-	}
-	*///?}
 
 	private void vertex(VertexConsumer vertex, int i) {
 		if (this.uvs != null) {
@@ -83,4 +72,3 @@ public record QuadElement(
 		vertex.setColor(this.color);
 	}
 }
-//?}

@@ -8,13 +8,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
-//? if fabric {
-import net.fabricmc.loader.api.FabricLoader;
-//?} else if neoforge {
-/*import net.neoforged.fml.ModList;
-*///?} else {
-/*import net.minecraftforge.fml.ModList;
-*///?}
+import net.neoforged.fml.ModList;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
@@ -477,18 +471,10 @@ public final class RadarCategories {
 
 	/** A mod's name as its author wrote it, or its ID if the loader doesn't know it. */
 	public static String modName(String id) {
-		//? if fabric {
-		return FabricLoader.getInstance().getModContainer(id).map(mod -> mod.getMetadata().getName()).orElse(id);
-		//?} else {
-		/*return ModList.get().getModContainerById(id).map(mod -> mod.getModInfo().getDisplayName()).orElse(id);
-		*///?}
+		return ModList.get().getModContainerById(id).map(mod -> mod.getModInfo().getDisplayName()).orElse(id);
 	}
 
 	private static boolean installed(String mod) {
-		//? if fabric {
-		return FabricLoader.getInstance().isModLoaded(mod);
-		//?} else {
-		/*return ModList.get().isLoaded(mod);
-		*///?}
+		return ModList.get().isLoaded(mod);
 	}
 }

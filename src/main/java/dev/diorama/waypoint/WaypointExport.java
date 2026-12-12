@@ -117,11 +117,7 @@ public final class WaypointExport {
 			chat = Component.translatable("diorama.waypoints.export_failed", String.valueOf(e.getMessage()));
 			screen = chat;
 		}
-		//? if >=26.1 {
 		mc.gui.hud.getChat().addClientSystemMessage(chat);
-		//?} else {
-		/*mc.gui.getChat().addMessage(chat);
-		*///?}
 		return new Told(screen, done);
 	}
 

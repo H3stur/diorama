@@ -301,11 +301,7 @@ final class ExportFont {
 	}
 
 	private static int alpha(NativeImage image, int x, int y) {
-		//? if >=1.21.2 {
 		return image.getPixel(x, y) >>> 24;
-		//?} else {
-		/*return image.getPixelRGBA(x, y) >>> 24;
-		*///?}
 	}
 
 	private Glyph glyph(int c) {

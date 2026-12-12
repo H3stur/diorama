@@ -4,6 +4,7 @@ import dev.diorama.Claims;
 import dev.diorama.Diorama;
 import dev.diorama.Facing;
 import dev.diorama.Projection;
+import dev.diorama.Settings;
 import dev.diorama.bake.BlockLooks;
 import dev.diorama.bake.ChunkSource;
 import dev.diorama.bake.Overlays;
@@ -17,6 +18,7 @@ import dev.diorama.bake.SurfaceArea;
 import dev.diorama.bake.TileSurface;
 import dev.diorama.bake.TileSpots;
 import dev.diorama.data.ChunkSnapshot;
+import dev.diorama.data.SeenBiomes;
 import dev.diorama.data.SeenBlocks;
 import dev.diorama.data.TileLabel;
 import dev.diorama.data.TileStore;
@@ -45,6 +47,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -223,28 +227,45 @@ public final class MapLevel implements ChunkSource {
 	 */
 	private enum Ground {
 		CLAIMS,
-		SERVER_OVERLAYS;
+		SERVER_OVERLAYS,
+		/** Biome or region borders ({@link BorderPaint}), on the tiles whose bake didn't draw them. */
+		BORDERS;
 
 		MapTile.GroundPaint of(MapTile tile) {
-			return this == CLAIMS ? tile.claims : tile.serverOverlays;
-		}
-
-		Object now() {
-			return this == CLAIMS ? Claims.get() : ServerOverlays.get();
+			return switch (this) {
+				case CLAIMS -> tile.claims;
+				case SERVER_OVERLAYS -> tile.serverOverlays;
+				case BORDERS -> tile.borders;
+			};
 		}
 
 		boolean mayHaveAny(Object now, int chunkX0, int chunkZ0, int chunkX1, int chunkZ1) {
+			if (now instanceof BorderPaint.State) {
+				return true;
+			}
 			return now instanceof Claims.Snapshot claims ? claims.mayHaveAny(chunkX0, chunkZ0, chunkX1, chunkZ1)
 				: ((ServerOverlays.Snapshot) now).mayHaveAny(chunkX0, chunkZ0, chunkX1, chunkZ1);
 		}
 
 		boolean differsIn(Object now, Object painted, int chunkX0, int chunkZ0, int chunkX1, int chunkZ1) {
+			if (now instanceof BorderPaint.State borders) {
+				return !(painted instanceof BorderPaint.State before) || before.regions() != borders.regions() || before.biomes() != borders.biomes()
+					|| borders.biomes().changedSince(before.revision(), chunkX0, chunkZ0, chunkX1, chunkZ1);
+			}
 			if (now instanceof Claims.Snapshot claims) {
 				return !(painted instanceof Claims.Snapshot before) || claims.differsIn(before, chunkX0, chunkZ0, chunkX1, chunkZ1);
 			}
 			return !(painted instanceof ServerOverlays.Snapshot before) || ((ServerOverlays.Snapshot) now).differsIn(before, chunkX0, chunkZ0, chunkX1, chunkZ1);
 		}
 	}
+
+	/** The surface biomes seen, which borders are painted from; null for none. */
+	private volatile @Nullable SeenBiomes seenBiomes;
+	/** What borders were last painted from, kept while nothing changes so tiles painted from it stay painted. */
+	private BorderPaint.@Nullable State borders;
+	private long bordersAt;
+	/** The borders the map draws, as the settings have them: off, biomes or regions. */
+	private volatile Settings.Borders bordersShown = Settings.Borders.OFF;
 
 	/** Claims or overlays painted for a tile, on its pixels as they were at {@code revision}. */
 	private record Painted(TileKey key, MapTile tile, Ground ground, Object from, int revision, int @Nullable [] pixels) {
@@ -630,6 +651,7 @@ public final class MapLevel implements ChunkSource {
 			snapshot.replacing(before);
 		}
 		this.chunks.put(snapshot.key(), snapshot);
+		this.seenChunk(snapshot);
 		if (changed == null && this.watchingLiveChunks) {
 			this.liveChunks.add(snapshot.key());
 		}
@@ -1551,13 +1573,73 @@ public final class MapLevel implements ChunkSource {
 		return this.ground(key, tile, Ground.SERVER_OVERLAYS);
 	}
 
+	/**
+	 * The biome or region borders to draw over a tile whose bake didn't draw them, or null for none:
+	 * painted as {@link #claims} are, from the biomes seen there ({@link BorderPaint}).
+	 * {@code bakedShown} is whether the tile's baked overlay is drawn with its borders.
+	 */
+	public @Nullable MapTexture borders(TileKey key, MapTile tile, boolean bakedShown) {
+		// A detailed tile baked from its chunks drew its own, finer borders.
+		if (bakedShown && key.lod() == 0 && tile.hasOverlayInfo()) {
+			return null;
+		}
+		return this.ground(key, tile, Ground.BORDERS);
+	}
+
+	/** Has the map record the surface biomes of the chunks it's given, and paint borders from them; null for neither. */
+	public void setSeenBiomes(@Nullable SeenBiomes biomes) {
+		this.seenBiomes = biomes;
+	}
+
+	/** Which borders tiles are painted with. Client thread. */
+	public void setBordersShown(Settings.Borders shown) {
+		this.bordersShown = shown;
+	}
+
+	/** Records the surface biomes of a chunk the map didn't get through {@link #put}, as one read from the save. Any thread. */
+	public void seenChunk(ChunkSnapshot snapshot) {
+		SeenBiomes biomes = this.seenBiomes;
+		if (biomes != null) {
+			biomes.record(snapshot);
+		}
+	}
+
+	/** What borders are painted from now, or null for none. A new one at most every second, so tiles aren't painted over and over as land is seen. */
+	private BorderPaint.@Nullable State bordersNow() {
+		SeenBiomes biomes = this.seenBiomes;
+		Settings.Borders shown = this.bordersShown;
+		ClientLevel level = Minecraft.getInstance().level;
+		if (biomes == null || shown == Settings.Borders.OFF || level == null) {
+			this.borders = null;
+			return null;
+		}
+		boolean regions = shown == Settings.Borders.REGIONS;
+		BorderPaint.State last = this.borders;
+		long now = System.currentTimeMillis();
+		if (last != null && last.regions() == regions && last.biomes() == biomes
+			&& (last.revision() == biomes.revision() || now - this.bordersAt < 1000)) {
+			return last;
+		}
+		net.minecraft.core.Registry<net.minecraft.world.level.biome.Biome> registry = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BIOME);
+		this.borders = new BorderPaint.State(regions, biomes, registry, biomes.revision());
+		this.bordersAt = now;
+		return this.borders;
+	}
+
 	private @Nullable MapTexture ground(TileKey key, MapTile tile, Ground ground) {
 		TileStore store = this.store;
 		if (store == null || key.isCave()) {
 			return null;
 		}
 		MapTile.GroundPaint paint = ground.of(tile);
-		Object now = ground.now();
+		Object now = switch (ground) {
+			case CLAIMS -> Claims.get();
+			case SERVER_OVERLAYS -> ServerOverlays.get();
+			case BORDERS -> this.bordersNow();
+		};
+		if (now == null) {
+			return null;
+		}
 		Object painted = paint.painted;
 		boolean moved = paint.revision != tile.pixelsRevision;
 		if (painted == now && !moved) {
@@ -1597,9 +1679,13 @@ public final class MapLevel implements ChunkSource {
 			BAKERS.execute(() -> {
 				int[] pixels = null;
 				try {
-					pixels = ground == Ground.CLAIMS ? this.paintClaims(store, key, (Claims.Snapshot) now) : this.paintServerOverlays(store, key, (ServerOverlays.Snapshot) now);
+					pixels = switch (ground) {
+						case CLAIMS -> this.paintClaims(store, key, (Claims.Snapshot) now);
+						case SERVER_OVERLAYS -> this.paintServerOverlays(store, key, (ServerOverlays.Snapshot) now);
+						case BORDERS -> this.paintBorders(store, key, (BorderPaint.State) now);
+					};
 				} catch (Throwable t) {
-					Diorama.LOGGER.error("Failed to paint the {} on tile {}", ground == Ground.CLAIMS ? "claims" : "server overlays", key, t);
+					Diorama.LOGGER.error("Failed to paint the {} on tile {}", ground.name().toLowerCase(java.util.Locale.ROOT).replace('_', ' '), key, t);
 				}
 				this.painted.add(new Painted(key, tile, ground, now, revision, pixels));
 			});
@@ -1692,6 +1778,17 @@ public final class MapLevel implements ChunkSource {
 		OverlayPaint.Ground north = groundOf(store, new TileKey(key.layer(), key.tileU(), key.tileV() - 1, key.lod()));
 		OverlayPaint.Ground south = groundOf(store, new TileKey(key.layer(), key.tileU(), key.tileV() + 1, key.lod()));
 		return OverlayPaint.paint(tile, north, south, overlays, this.minY, this.maxY);
+	}
+
+	/** A tile's borders, with its edge rows told apart from the tiles above and below it. Not on the render thread. */
+	private int @Nullable [] paintBorders(TileStore store, TileKey key, BorderPaint.State state) {
+		OverlayPaint.Ground tile = groundOf(store, key);
+		if (tile.isEmpty()) {
+			return null;
+		}
+		OverlayPaint.Ground north = groundOf(store, new TileKey(key.layer(), key.tileU(), key.tileV() - 1, key.lod()));
+		OverlayPaint.Ground south = groundOf(store, new TileKey(key.layer(), key.tileU(), key.tileV() + 1, key.lod()));
+		return BorderPaint.paint(tile, north, south, state);
 	}
 
 	/** Where a saved tile's pixels meet the ground: its spots if it's a detailed tile, else its chunks. */

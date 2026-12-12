@@ -20,8 +20,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.zip.DeflaterOutputStream;
 import java.util.zip.InflaterInputStream;
 import net.minecraft.client.Minecraft;
-import net.minecraft.world.level.chunk.LevelChunk;
-import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.core.Holder;
+import net.minecraft.world.level.biome.Biome;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -34,16 +34,19 @@ import org.jspecify.annotations.Nullable;
  * names of its biomes, then a number for each of its 128 × 128 cells, compressed. That came to
  * about a byte a chunk on a generated 26.3 world, against some 3,300 for the chunk's pictures.
  *
- * <p>For the client thread, which never waits on the disk: files are read and written on a thread
- * of their own. A region answers nothing until its file is read; what's seen meanwhile is kept and
- * goes on top of what the file had.
+ * <p>Kept in singleplayer too, for the borders overlay, which paints biome and region borders on
+ * tiles whose chunks are gone ({@code BorderPaint}).
+ *
+ * <p>Never waits on the disk: files are read and written on a thread of their own. A region answers
+ * nothing until its file is read; what's seen meanwhile is kept and goes on top of what the file
+ * had. Any thread: the bake threads read it to paint borders.
  */
 public final class SeenBiomes {
 	private static final int MAGIC = 0x44424D31;
 	/** Cells across a region: 32 chunks of 4. */
 	private static final int CELLS = 128;
-	/** Regions kept in memory, 32 KB each; more while they wait to be read or written. */
-	private static final int KEPT = 32;
+	/** Regions kept in memory, 32 KB each; more while they wait to be read or written. Enough for a map zoomed far out. */
+	private static final int KEPT = 256;
 	/** One thread, so a region's reads and writes happen in the order they were asked for. */
 	private static final ExecutorService DISK = Executors.newSingleThreadExecutor(task -> {
 		Thread thread = new Thread(task, "Diorama biomes");
@@ -84,28 +87,37 @@ public final class SeenBiomes {
 
 	private final Path folder;
 	private final Map<Long, Region> regions = new LinkedHashMap<>(KEPT, 0.75F, true);
+	/** Goes up whenever a cell changes or a region's file has been read. */
+	private long revision;
+	/** The {@link #revision} each region last changed at. */
+	private final Map<Long, Long> changedAt = new HashMap<>();
 
 	public SeenBiomes(Path folder) {
 		this.folder = folder;
 	}
 
-	/** Takes the surface biomes of a chunk the client has. */
-	public void record(LevelChunk chunk) {
-		int chunkX = chunk.getPos().x();
-		int chunkZ = chunk.getPos().z();
+	/** Takes the surface biomes of a chunk, at its place in the world. */
+	public synchronized void record(ChunkSnapshot chunk) {
+		int chunkX = chunk.chunkX;
+		int chunkZ = chunk.chunkZ;
+		long key = SavedChunks.regionKey(chunkX >> 5, chunkZ >> 5);
 		Region region = this.region(chunkX >> 5, chunkZ >> 5);
 		for (int z = 0; z < 4; z++) {
 			for (int x = 0; x < 4; x++) {
-				// The height map gives the first open block: the one under it is the surface.
-				int y = chunk.getHeight(Heightmap.Types.WORLD_SURFACE, x * 4 + 2, z * 4 + 2) - 1;
 				int quartX = chunkX * 4 + x;
 				int quartZ = chunkZ * 4 + z;
-				String name = chunk.getNoiseBiome(quartX, y >> 2, quartZ).unwrapKey().map(key -> key.identifier().toString()).orElse(null);
+				int y = chunk.surface(quartX * 4 + 2, quartZ * 4 + 2);
+				if (y == Integer.MIN_VALUE) {
+					continue;
+				}
+				Holder<Biome> biome = chunk.knownNoiseBiome(quartX, y >> 2, quartZ);
+				String name = biome == null ? null : biome.unwrapKey().map(k -> k.identifier().toString()).orElse(null);
 				short number = name == null ? 0 : region.number(name);
 				int cell = cell(quartX, quartZ);
 				if (number != 0 && region.cells[cell] != number) {
 					region.cells[cell] = number;
 					region.changed = true;
+					this.changed(key);
 				}
 			}
 		}
@@ -116,13 +128,41 @@ public final class SeenBiomes {
 	 * where none was, and for a moment while the region's file is read.
 	 */
 	public @Nullable String at(int blockX, int blockZ) {
-		Region region = this.region(blockX >> 9, blockZ >> 9);
-		int number = region.cells[cell(blockX >> 2, blockZ >> 2)];
+		return this.atCell(blockX >> 2, blockZ >> 2);
+	}
+
+	/** {@link #at} for the 4-block cell {@code quartX, quartZ}. */
+	public synchronized @Nullable String atCell(int quartX, int quartZ) {
+		Region region = this.region(quartX >> 7, quartZ >> 7);
+		int number = region.cells[cell(quartX, quartZ)];
 		return number <= 0 || number > region.names.size() ? null : region.names.get(number - 1);
 	}
 
+	/** See {@link #changedSince}. */
+	public synchronized long revision() {
+		return this.revision;
+	}
+
+	/** Whether any of the chunks from {@code chunkX0, chunkZ0} to {@code chunkX1, chunkZ1} changed after {@code revision}. */
+	public synchronized boolean changedSince(long revision, int chunkX0, int chunkZ0, int chunkX1, int chunkZ1) {
+		for (int rx = chunkX0 >> 5; rx <= chunkX1 >> 5; rx++) {
+			for (int rz = chunkZ0 >> 5; rz <= chunkZ1 >> 5; rz++) {
+				Long at = this.changedAt.get(SavedChunks.regionKey(rx, rz));
+				if (at != null && at > revision) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	private void changed(long key) {
+		this.revision++;
+		this.changedAt.put(key, this.revision);
+	}
+
 	/** Has the regions that changed written, in the background. */
-	public void save() {
+	public synchronized void save() {
 		this.regions.forEach(this::write);
 	}
 
@@ -152,7 +192,14 @@ public final class SeenBiomes {
 		Region made = new Region();
 		this.regions.put(key, made);
 		Path file = this.file(key);
-		CompletableFuture.supplyAsync(() -> read(file), DISK).thenAcceptAsync(saved -> merge(made, saved), Minecraft.getInstance());
+		CompletableFuture.supplyAsync(() -> read(file), DISK).thenAcceptAsync(saved -> {
+			synchronized (this) {
+				merge(made, saved);
+				if (saved != null) {
+					this.changed(key);
+				}
+			}
+		}, Minecraft.getInstance());
 		// The ones used longest ago go, once they're read and have nothing left to write: one that
 		// changed is written first and goes another time, so a write that fails loses nothing.
 		Iterator<Map.Entry<Long, Region>> eldest = this.regions.entrySet().iterator();
@@ -172,7 +219,7 @@ public final class SeenBiomes {
 		return made;
 	}
 
-	/** Puts what the file had under what's been seen since the region was made. Client thread. */
+	/** Puts what the file had under what's been seen since the region was made. Holding the lock. */
 	private static void merge(Region region, @Nullable Saved saved) {
 		if (saved != null) {
 			short[] numbers = new short[saved.names().size() + 1];
@@ -231,8 +278,10 @@ public final class SeenBiomes {
 		region.changed = false;
 		region.writing = true;
 		CompletableFuture.supplyAsync(() -> this.write(file, copy), DISK).thenAcceptAsync(written -> {
-			region.writing = false;
-			region.changed |= !written;
+			synchronized (this) {
+				region.writing = false;
+				region.changed |= !written;
+			}
 		}, Minecraft.getInstance());
 	}
 

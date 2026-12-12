@@ -7,13 +7,7 @@ import java.util.Arrays;
 import org.jspecify.annotations.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
-//? if fabric {
-import net.fabricmc.loader.api.FabricLoader;
-//?} else if neoforge {
-/*import net.neoforged.fml.ModList;
-*///?} else {
-/*import net.minecraftforge.fml.ModList;
-*///?}
+import net.neoforged.fml.ModList;
 
 /**
  * Whether a bake goes to the GPU. It does unless the player turns GPU baking off in the settings
@@ -392,11 +386,7 @@ public final class GpuBakeCheck {
 
 	/** Diorama's own version, as its loader read it from the jar. */
 	public static String modVersion() {
-		//? if fabric {
-		return FabricLoader.getInstance().getModContainer(Diorama.MOD_ID).map(mod -> mod.getMetadata().getVersion().getFriendlyString()).orElse("");
-		//?} else {
-		/*return ModList.get().getModContainerById(Diorama.MOD_ID).map(mod -> mod.getModInfo().getVersion().toString()).orElse("");
-		*///?}
+		return ModList.get().getModContainerById(Diorama.MOD_ID).map(mod -> mod.getModInfo().getVersion().toString()).orElse("");
 	}
 
 	private static Check check(int view, boolean overlays) {
@@ -586,11 +576,7 @@ public final class GpuBakeCheck {
 		Minecraft mc = Minecraft.getInstance();
 		mc.execute(() -> {
 			Component message = Component.translatable("diorama.gpu_baking.failed");
-			//? if >=26.1 {
 			mc.gui.hud.getChat().addClientSystemMessage(message);
-			//?} else {
-			/*mc.gui.getChat().addMessage(message);
-			*///?}
 		});
 	}
 }
